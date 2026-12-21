@@ -127,7 +127,7 @@ export const TH1_SCENARIOS = [
   },
   {
     id: 's4',
-    title: 'Tình huống 4 (Kỹ thuật Y sinh — IoMT): Tài khoản mặc định trên thiết bị y tế',
+    title: 'Tình huống 4: Tài khoản mặc định trên thiết bị y tế kết nối mạng',
     context: 'Khi kiểm tra máy theo dõi bệnh nhân (Patient Monitor) mới lắp đặt kết nối mạng nội bộ, bạn thấy cổng quản trị vẫn dùng mật khẩu mặc định của hãng (admin/admin123).',
     options: [
       { id: 'a', label: 'Giữ nguyên để kỹ sư bảo trì dễ nhớ khi cần sửa gấp.' },
@@ -136,6 +136,78 @@ export const TH1_SCENARIOS = [
     ],
     correct: 'b',
     explanation: 'Tài khoản mặc định trên thiết bị IoMT là lỗ hổng nghiêm trọng, cần xử lý theo quy trình phối hợp giữa Phòng Vật tư-TTBYT và IT bệnh viện.',
+  },
+  {
+    id: 's5',
+    title: 'Tình huống 5: Chụp ảnh màn hình hồ sơ bệnh án gửi nhóm chat',
+    context: 'Gặp một ca bệnh có kết quả xét nghiệm thú vị trên màn hình EMR, một bạn rủ bạn dùng điện thoại chụp ảnh màn hình (có họ tên, mã BN và chẩn đoán) gửi lên nhóm Zalo lớp để trao đổi.',
+    options: [
+      { id: 'a', label: 'Chụp gửi nhanh rồi thu hồi sau 5 phút là được.' },
+      { id: 'b', label: 'Chỉ cần gửi vào nhóm kín của lớp thì không vi phạm bảo mật.' },
+      { id: 'c', label: 'Từ chối tuyệt đối — không chụp ảnh hay chia sẻ dữ liệu người bệnh lên ứng dụng nhắn tin hoặc mạng xã hội.' },
+    ],
+    correct: 'c',
+    explanation: 'Chụp ảnh màn hình hồ sơ bệnh án và gửi qua Zalo/mạng xã hội làm rò rỉ dữ liệu sức khỏe nhạy cảm và vi phạm quyền riêng tư người bệnh.',
+  },
+  {
+    id: 's6',
+    title: 'Tình huống 6: Nhờ đăng nhập hộ bằng tài khoản cá nhân',
+    context: 'Bạn cùng nhóm quên mang theo thông tin tài khoản demo và nhắn tin hỏi mượn tên đăng nhập, mật khẩu tài khoản của bạn để vào xem trước nội dung thực hành.',
+    options: [
+      { id: 'a', label: 'Từ chối — không chia sẻ mật khẩu cá nhân cho bất kỳ ai; hướng dẫn bạn liên hệ giảng viên hoặc bộ phận IT để được cấp/đặt lại tài khoản riêng.' },
+      { id: 'b', label: 'Gửi qua tin nhắn riêng rồi nhắc bạn xong nhớ xóa tin nhắn.' },
+      { id: 'c', label: 'Cho mượn tạm trong tiết học hôm nay rồi mai mới đổi mật khẩu.' },
+    ],
+    correct: 'a',
+    explanation: 'Mật khẩu là thông tin định danh cá nhân; chia sẻ mật khẩu làm mất tính truy vết trách nhiệm và tạo lỗ hổng lộ tài khoản.',
+  },
+  {
+    id: 's7',
+    title: 'Tình huống 7: Cài đặt phần mềm tiện ích không rõ nguồn gốc',
+    context: 'Khi cần chuyển đổi định dạng báo cáo trên máy tính trạm tại khoa/phòng thực hành, một sinh viên định tải phần mềm miễn phí bẻ khóa (crack) trên mạng về cài và tạm tắt Windows Defender.',
+    options: [
+      { id: 'a', label: 'Tắt tạm phần mềm diệt virus, cài xong rồi bật lại sau.' },
+      { id: 'b', label: 'Không tự ý cài phần mềm lạ và tuyệt đối không tắt phần mềm bảo vệ; chỉ sử dụng công cụ đã được đơn vị/IT phê duyệt.' },
+      { id: 'c', label: 'Cứ cài thử nếu thấy máy vẫn chạy bình thường thì không sao.' },
+    ],
+    correct: 'b',
+    explanation: 'Phần mềm bẻ khóa và việc tắt phần mềm bảo vệ là con đường phổ biến đưa mã độc/ransomware xâm nhập vào mạng bệnh viện.',
+  },
+  {
+    id: 's8',
+    title: 'Tình huống 8: Cắm USB cá nhân vào máy siêu âm / trạm PACS',
+    context: 'Bạn muốn sao chép một hình ảnh mẫu từ máy siêu âm kết nối mạng nội bộ và định cắm trực tiếp chiếc USB cá nhân vừa đi in tài liệu ở tiệm photocopy bên ngoài vào thiết bị.',
+    options: [
+      { id: 'a', label: 'Cắm trực tiếp vào máy siêu âm để chép nhanh vì chỉ mất vài giây.' },
+      { id: 'b', label: 'Rút cáp mạng của máy siêu âm ra rồi cắm USB cá nhân vào.' },
+      { id: 'c', label: 'Không cắm USB cá nhân chưa kiểm duyệt vào thiết bị y tế hoặc máy trạm lâm sàng; tuân thủ quy trình trích xuất dữ liệu an toàn của đơn vị.' },
+    ],
+    correct: 'c',
+    explanation: 'USB cá nhân sử dụng ở môi trường công cộng rất dễ mang mã độc lây lan sang thiết bị y tế và hệ thống PACS/HIS.',
+  },
+  {
+    id: 's9',
+    title: 'Tình huống 9: Đưa thông tin bệnh án lên công cụ AI công cộng',
+    context: 'Để rút ngắn thời gian làm bài thảo luận, một thành viên sao chép đoạn bệnh sử có đầy đủ họ tên, ngày sinh, số điện thoại và chẩn đoán người bệnh từ phần mềm y tế dán vào ChatGPT miễn phí.',
+    options: [
+      { id: 'a', label: 'Ngăn chặn ngay — tuyệt đối không tải hoặc dán dữ liệu người bệnh có thể nhận diện lên ChatGPT hay công cụ AI công cộng không được phê duyệt.' },
+      { id: 'b', label: 'Cho phép dán vào miễn là ghi thêm câu lệnh "hãy bảo mật thông tin này".' },
+      { id: 'c', label: 'Chỉ cần xóa số điện thoại, giữ nguyên họ tên và ngày sinh là an toàn.' },
+    ],
+    correct: 'a',
+    explanation: 'Dữ liệu nhập lên các nền tảng AI công cộng có nguy cơ bị lưu trữ, xử lý ngoài kiểm soát và vi phạm quy định bảo vệ dữ liệu cá nhân y tế.',
+  },
+  {
+    id: 's10',
+    title: 'Tình huống 10: Cửa sổ lạ yêu cầu quyền quản trị khi đang dùng phần mềm y tế',
+    context: 'Khi đang mở phần mềm y tế mô phỏng, màn hình đột ngột xuất hiện hộp thoại lạ yêu cầu nhập mật khẩu quản trị viên (Administrator) để "cập nhật khẩn cấp trình duyệt".',
+    options: [
+      { id: 'a', label: 'Bấm "Yes / Đồng ý" nhiều lần cho hộp thoại biến mất để tiếp tục làm việc.' },
+      { id: 'b', label: 'Thử tự tìm cách tắt thông báo và không cần báo ai để khỏi bị gián đoạn.' },
+      { id: 'c', label: 'Dừng thao tác, không cấp quyền hay tải tệp lạ, ghi nhận thông báo hiển thị và báo ngay cho giảng viên/bộ phận IT kiểm tra.' },
+    ],
+    correct: 'c',
+    explanation: 'Các hộp thoại yêu cầu nâng quyền bất thường có thể là dấu hiệu phần mềm độc hại; cần dừng thao tác và báo ngay cho bộ phận IT.',
   },
 ];
 

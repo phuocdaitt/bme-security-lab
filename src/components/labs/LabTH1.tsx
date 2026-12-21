@@ -329,76 +329,190 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
         </div>
       </div>
 
-      {/* 4 Decision Scenarios */}
+      {/* 10 Decision Scenarios (Single Attempt Only) */}
       <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
-        <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
-          <Shield className="w-5 h-5 text-teal-600" />
-          Bài tập tình huống nhận diện rủi ro (Bao gồm thiết bị y sinh IoMT)
-        </h3>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {TH1_SCENARIOS.map((sc) => {
-            const chosen = data.scenarioAnswers[sc.id];
-            const isCorrect = chosen === sc.correct;
-            return (
-              <div key={sc.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+        {(() => {
+          const totalScenarios = TH1_SCENARIOS.length;
+          const answeredCount = TH1_SCENARIOS.filter((s) => Boolean(data.scenarioAnswers[s.id])).length;
+          const allAnswered = answeredCount === totalScenarios;
+          const correctCount = TH1_SCENARIOS.filter(
+            (s) => data.scenarioAnswers[s.id] === s.correct
+          ).length;
+
+          return (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="font-bold text-slate-900 text-sm">{sc.title}</div>
-                  <p className="text-xs text-slate-600 mt-1 leading-relaxed">{sc.context}</p>
+                  <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
+                    <Shield className="w-5 h-5 text-teal-600" />
+                    Bài tập tình huống nhận diện rủi ro ({totalScenarios} tình huống)
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Lưu ý: Mỗi câu hỏi chỉ được lựa chọn <strong>1 lần duy nhất</strong> (không thể thay đổi sau khi chọn). Kết quả số câu trả lời đúng sẽ hiển thị sau khi hoàn thành đủ {totalScenarios} câu.
+                  </p>
                 </div>
-                <div className="space-y-2">
-                  {sc.options.map((opt) => {
-                    const selected = chosen === opt.id;
-                    return (
-                      <label
-                        key={opt.id}
-                        className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-xs cursor-pointer transition ${
-                          selected
-                            ? opt.id === sc.correct
-                              ? 'bg-emerald-50 border-emerald-400 text-emerald-950'
-                              : 'bg-rose-50 border-rose-400 text-rose-950'
-                            : 'bg-white border-slate-200 hover:border-teal-300 text-slate-700'
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name={`th1_${sc.id}`}
-                          checked={selected}
-                          onChange={() =>
-                            onChange({
-                              ...data,
-                              scenarioAnswers: { ...data.scenarioAnswers, [sc.id]: opt.id },
-                            })
-                          }
-                          className="mt-0.5 accent-teal-600"
-                        />
-                        <span>{opt.label}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-                {chosen && (
-                  <div
-                    className={`p-2.5 rounded-xl text-xs flex items-start gap-2 ${
-                      isCorrect
-                        ? 'bg-emerald-100/70 text-emerald-900'
-                        : 'bg-rose-100/70 text-rose-900'
-                    }`}
-                  >
-                    {isCorrect ? (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                    ) : (
-                      <XCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                    )}
-                    <span>{sc.explanation}</span>
-                  </div>
-                )}
+                <span
+                  className={`px-3 py-1 rounded-full text-xs font-bold border ${
+                    allAnswered
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                      : 'bg-amber-50 text-amber-800 border-amber-200'
+                  }`}
+                >
+                  Đã trả lời: {answeredCount}/{totalScenarios} câu
+                </span>
               </div>
-            );
-          })}
-        </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {TH1_SCENARIOS.map((sc) => {
+                  const chosen = data.scenarioAnswers[sc.id];
+                  const isLocked = Boolean(chosen);
+                  const isCorrect = chosen === sc.correct;
+
+                  return (
+                    <div
+                      key={sc.id}
+                      className={`p-4 rounded-2xl border space-y-3 transition ${
+                        allAnswered
+                          ? isCorrect
+                            ? 'bg-emerald-50/40 border-emerald-200'
+                            : 'bg-rose-50/40 border-rose-200'
+                          : isLocked
+                          ? 'bg-slate-50 border-teal-200'
+                          : 'bg-slate-50 border-slate-200'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="font-bold text-slate-900 text-sm">{sc.title}</div>
+                          <p className="text-xs text-slate-600 mt-1 leading-relaxed">{sc.context}</p>
+                        </div>
+                        {isLocked && !allAnswered && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-teal-100 text-teal-800 text-[10px] font-bold shrink-0">
+                            <Lock className="w-3 h-3" />
+                            Đã chọn
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="space-y-2">
+                        {sc.options.map((opt) => {
+                          const selected = chosen === opt.id;
+                          const isRightOption = opt.id === sc.correct;
+
+                          let styleCls = 'bg-white border-slate-200 text-slate-700';
+                          if (allAnswered) {
+                            if (selected && isRightOption) {
+                              styleCls = 'bg-emerald-50 border-emerald-500 text-emerald-950 font-medium';
+                            } else if (selected && !isRightOption) {
+                              styleCls = 'bg-rose-50 border-rose-400 text-rose-950 font-medium';
+                            } else if (isRightOption) {
+                              styleCls = 'bg-emerald-50/60 border-emerald-300 text-emerald-900';
+                            } else {
+                              styleCls = 'bg-white/60 border-slate-200 text-slate-500';
+                            }
+                          } else if (selected) {
+                            styleCls = 'bg-teal-50 border-teal-500 text-teal-950 font-medium ring-1 ring-teal-500';
+                          } else if (isLocked) {
+                            styleCls = 'bg-white/60 border-slate-200 text-slate-400';
+                          } else {
+                            styleCls = 'bg-white border-slate-200 hover:border-teal-400 text-slate-700';
+                          }
+
+                          return (
+                            <label
+                              key={opt.id}
+                              className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-xs transition ${styleCls} ${
+                                isLocked ? 'cursor-not-allowed' : 'cursor-pointer'
+                              }`}
+                            >
+                              <input
+                                type="radio"
+                                name={`th1_${sc.id}`}
+                                checked={selected}
+                                disabled={isLocked}
+                                onChange={() => {
+                                  if (isLocked) return;
+                                  onChange({
+                                    ...data,
+                                    scenarioAnswers: { ...data.scenarioAnswers, [sc.id]: opt.id },
+                                  });
+                                }}
+                                className="mt-0.5 accent-teal-600 disabled:cursor-not-allowed"
+                              />
+                              <span>{opt.label}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+
+                      {allAnswered && (
+                        <div
+                          className={`p-2.5 rounded-xl text-xs flex items-start gap-2 ${
+                            isCorrect
+                              ? 'bg-emerald-100/80 text-emerald-900'
+                              : 'bg-rose-100/80 text-rose-900'
+                          }`}
+                        >
+                          {isCorrect ? (
+                            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                          ) : (
+                            <XCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                          )}
+                          <span>
+                            <strong>{isCorrect ? 'Chính xác: ' : 'Chưa đúng: '}</strong>
+                            {sc.explanation}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Result summary shown ONLY after all 10 scenarios are answered */}
+              {allAnswered ? (
+                <div
+                  className={`p-5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                    correctCount >= 8
+                      ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                      : correctCount >= 5
+                      ? 'bg-amber-50 border-amber-300 text-amber-950'
+                      : 'bg-rose-50 border-rose-300 text-rose-950'
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    <ShieldCheck className="w-7 h-7 shrink-0 mt-0.5 text-teal-700" />
+                    <div>
+                      <div className="text-base font-extrabold">
+                        Kết quả hoàn thành 10 tình huống: Đúng {correctCount} / {totalScenarios} câu ({Math.round((correctCount / totalScenarios) * 100)}%)
+                      </div>
+                      <p className="text-xs opacity-90 mt-0.5">
+                        {correctCount >= 8
+                          ? 'Xuất sắc! Bạn đã nắm vững các nguyên tắc nhận diện và xử lý rủi ro an toàn phần mềm, dữ liệu y tế.'
+                          : correctCount >= 5
+                          ? 'Khá tốt! Hãy xem lại phần giải thích chi tiết ở các câu chưa đúng phía trên để củng cố kiến thức.'
+                          : 'Cần ôn tập kỹ hơn các nguyên tắc bảo mật tài khoản, dữ liệu người bệnh và thiết bị y tế ở phần giải thích phía trên.'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-center px-5 py-2.5 rounded-xl bg-white/80 border border-black/10 shrink-0">
+                    <div className="text-[11px] font-semibold text-slate-500 uppercase">Số câu đúng</div>
+                    <div className="text-2xl font-extrabold font-mono text-teal-800">
+                      {correctCount}/{totalScenarios}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-3.5 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-600 text-center">
+                  Hãy hoàn thành đầy đủ <strong>{totalScenarios - answeredCount} tình huống còn lại</strong> để xem tổng số câu trả lời đúng và giải thích chi tiết.
+                </div>
+              )}
+            </>
+          );
+        })()}
       </div>
 
-      {/* Section 3.3 Questions + Section 3.4 Worksheet */}
+      {/* Section 3.3 Questions + Section 3.4 Worksheet (No textbox placeholders) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 space-y-3.5">
           <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
@@ -415,7 +529,6 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
               onChange={(e) =>
                 onChange({ ...data, quizAnswers: { ...data.quizAnswers, q1: e.target.value } })
               }
-              placeholder="Gợi ý: định danh trách nhiệm, truy vết nhật ký (audit log), hạn chế rủi ro lộ dữ liệu..."
               className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500 outline-none"
             />
           </div>
@@ -429,7 +542,6 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
               onChange={(e) =>
                 onChange({ ...data, quizAnswers: { ...data.quizAnswers, q2: e.target.value } })
               }
-              placeholder="Gợi ý: không đọc/không chụp, đăng xuất hoặc khóa máy, báo phụ trách..."
               className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500 outline-none"
             />
           </div>
@@ -443,7 +555,6 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
               onChange={(e) =>
                 onChange({ ...data, quizAnswers: { ...data.quizAnswers, q3: e.target.value } })
               }
-              placeholder="Gợi ý: 1) Lưu/đóng hồ sơ nhạy cảm, 2) Đăng xuất HIS/EMR, 3) Khóa màn hình Win+L..."
               className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500 outline-none"
             />
           </div>
@@ -470,7 +581,6 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                     worksheet: { ...data.worksheet, personalAccount: e.target.value },
                   })
                 }
-                placeholder="Có / Nhận xét..."
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500 outline-none"
               />
             </div>
@@ -487,7 +597,6 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                     worksheet: { ...data.worksheet, roleAppropriate: e.target.value },
                   })
                 }
-                placeholder="Phù hợp / Nhận xét..."
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500 outline-none"
               />
             </div>
@@ -504,7 +613,6 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                     worksheet: { ...data.worksheet, lockedOnLeave: e.target.value },
                   })
                 }
-                placeholder="Đã thực hành Win+L & Logout"
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500 outline-none"
               />
             </div>
@@ -515,33 +623,39 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
               Ba nguy cơ an toàn phát hiện được trong TH1:
             </label>
             <div className="grid sm:grid-cols-3 gap-2">
-              <input
-                type="text"
-                value={data.worksheet.risk1}
-                onChange={(e) =>
-                  onChange({ ...data, worksheet: { ...data.worksheet, risk1: e.target.value } })
-                }
-                placeholder="1. Dùng chung tài khoản..."
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500 outline-none"
-              />
-              <input
-                type="text"
-                value={data.worksheet.risk2}
-                onChange={(e) =>
-                  onChange({ ...data, worksheet: { ...data.worksheet, risk2: e.target.value } })
-                }
-                placeholder="2. Không khóa màn hình..."
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500 outline-none"
-              />
-              <input
-                type="text"
-                value={data.worksheet.risk3}
-                onChange={(e) =>
-                  onChange({ ...data, worksheet: { ...data.worksheet, risk3: e.target.value } })
-                }
-                placeholder="3. Lưu MK / MK mặc định IoMT..."
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500 outline-none"
-              />
+              <div>
+                <label className="block text-[11px] text-slate-500 mb-1">Nguy cơ 1</label>
+                <input
+                  type="text"
+                  value={data.worksheet.risk1}
+                  onChange={(e) =>
+                    onChange({ ...data, worksheet: { ...data.worksheet, risk1: e.target.value } })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500 outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] text-slate-500 mb-1">Nguy cơ 2</label>
+                <input
+                  type="text"
+                  value={data.worksheet.risk2}
+                  onChange={(e) =>
+                    onChange({ ...data, worksheet: { ...data.worksheet, risk2: e.target.value } })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500 outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] text-slate-500 mb-1">Nguy cơ 3</label>
+                <input
+                  type="text"
+                  value={data.worksheet.risk3}
+                  onChange={(e) =>
+                    onChange({ ...data, worksheet: { ...data.worksheet, risk3: e.target.value } })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500 outline-none"
+                />
+              </div>
             </div>
           </div>
 
@@ -558,7 +672,6 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                   worksheet: { ...data.worksheet, recommendation: e.target.value },
                 })
               }
-              placeholder="Đề xuất quy tắc sử dụng phần mềm HIS/EMR và thiết bị y sinh an toàn..."
               className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500 outline-none"
             />
           </div>
