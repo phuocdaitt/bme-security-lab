@@ -40,10 +40,14 @@ export interface GroupInfo {
 }
 
 // ===== TH1: Sử dụng phần mềm y tế an toàn =====
+export type HisRoleKey = 'bme_intern' | 'doctor' | 'bme_tech';
+
 export interface TH1Data {
   simulatedLoginDone: boolean;
-  selectedHisRole: 'bme_intern' | 'doctor' | 'bme_tech' | '';
+  selectedHisRole: HisRoleKey | '';
   testedRestrictedAction: boolean;
+  checkedActionsByRole?: Record<HisRoleKey, string[]>;
+  activeStep?: 1 | 2 | 3;
   screenLockPracticed: boolean;
   logoutPracticed: boolean;
   scenarioAnswers: Record<string, string>; // scenarioId -> optionId

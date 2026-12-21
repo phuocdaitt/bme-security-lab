@@ -218,6 +218,7 @@ export function App() {
               <>
                 <PeriodTimer
                   defaultMinutes={settings.periodMinutes || 45}
+                  activeTab={activeTab}
                   activeLabel={activePeriodLabel}
                 />
                 <div className="hidden sm:flex items-center gap-1.5 text-[11px] px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-600">

@@ -183,6 +183,12 @@ function mergeSubmissionWithDefaults(email: string, raw: Partial<LabSubmission> 
     th1_data: {
       ...base.th1_data,
       ...(raw.th1_data || {}),
+      checkedActionsByRole: {
+        bme_intern: raw.th1_data?.checkedActionsByRole?.bme_intern || [],
+        bme_tech: raw.th1_data?.checkedActionsByRole?.bme_tech || [],
+        doctor: raw.th1_data?.checkedActionsByRole?.doctor || [],
+      },
+      activeStep: raw.th1_data?.activeStep || 1,
       quizAnswers: { ...base.th1_data.quizAnswers, ...(raw.th1_data?.quizAnswers || {}) },
       worksheet: { ...base.th1_data.worksheet, ...(raw.th1_data?.worksheet || {}) },
     },

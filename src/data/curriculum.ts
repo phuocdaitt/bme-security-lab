@@ -582,6 +582,12 @@ export function createEmptySubmission(email: string): LabSubmission {
     simulatedLoginDone: false,
     selectedHisRole: '',
     testedRestrictedAction: false,
+    checkedActionsByRole: {
+      bme_intern: [],
+      bme_tech: [],
+      doctor: [],
+    },
+    activeStep: 1,
     screenLockPracticed: false,
     logoutPracticed: false,
     scenarioAnswers: {},
