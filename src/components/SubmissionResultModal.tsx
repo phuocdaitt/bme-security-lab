@@ -18,11 +18,11 @@ interface SubmissionResultModalProps {
 }
 
 const PERIOD_LABELS: { key: keyof OverallEvaluation['perPeriod']; label: string }[] = [
-  { key: 'th1', label: 'Tiết 1 (TH1)' },
-  { key: 'th2', label: 'Tiết 2 (TH2)' },
-  { key: 'th3', label: 'Tiết 3 (TH3)' },
-  { key: 'th4', label: 'Tiết 4 (TH4)' },
-  { key: 'th5', label: 'Tiết 5 (TH5)' },
+  { key: 'th1', label: 'TH1' },
+  { key: 'th2', label: 'TH2' },
+  { key: 'th3', label: 'TH3' },
+  { key: 'th4', label: 'TH4' },
+  { key: 'th5', label: 'TH5' },
 ];
 
 export const SubmissionResultModal: React.FC<SubmissionResultModalProps> = ({
@@ -56,73 +56,73 @@ export const SubmissionResultModal: React.FC<SubmissionResultModalProps> = ({
       : 'bg-rose-100 text-rose-800 border-rose-300';
 
   return (
-    <div className="no-print fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-3xl shadow-2xl max-w-xl w-full overflow-hidden">
-        {/* Header Banner */}
-        <div className={`bg-gradient-to-r ${headerBg} px-6 py-6 text-white relative`}>
+    <div className="no-print fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-3">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full max-h-[92vh] flex flex-col overflow-hidden">
+        {/* Compact Header Banner */}
+        <div className={`bg-gradient-to-r ${headerBg} px-4 py-3.5 text-white relative shrink-0`}>
           <button
             type="button"
             onClick={onClose}
-            className="absolute top-4 right-4 p-1.5 rounded-xl bg-white/15 hover:bg-white/25 transition cursor-pointer"
+            className="absolute top-3 right-3 p-1 rounded-lg bg-white/15 hover:bg-white/25 transition cursor-pointer"
             title="Đóng"
           >
             <X className="w-4 h-4" />
           </button>
 
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center shrink-0">
+          <div className="flex items-center gap-3 pr-7">
+            <div className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center shrink-0">
               {passed ? (
                 rank === 'Xuất sắc' ? (
-                  <Sparkles className="w-8 h-8 text-amber-200" />
+                  <Sparkles className="w-5 h-5 text-amber-200" />
                 ) : (
-                  <Award className="w-8 h-8 text-white" />
+                  <Award className="w-5 h-5 text-white" />
                 )
               ) : (
-                <AlertTriangle className="w-8 h-8 text-amber-200" />
+                <AlertTriangle className="w-5 h-5 text-amber-200" />
               )}
             </div>
-            <div>
-              <div className="text-xs font-semibold uppercase tracking-wider text-white/85">
-                {passed ? 'Nộp bài thành công' : 'Kết quả đánh giá bài nộp'} • {studentName}
+            <div className="min-w-0">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-white/85 truncate">
+                {passed ? 'Nộp bài thành công' : 'Kết quả đánh giá'} • {studentName}
               </div>
-              <h3 className="text-lg sm:text-xl font-extrabold leading-snug mt-0.5">{headline}</h3>
+              <h3 className="text-sm sm:text-base font-extrabold leading-tight mt-0.5">{headline}</h3>
             </div>
           </div>
         </div>
 
-        {/* Body */}
-        <div className="p-6 space-y-5">
+        {/* Scrollable Compact Body */}
+        <div className="p-4 space-y-3 overflow-y-auto">
           {/* Overall average % & Rank */}
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-4">
+          <div className="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
             <div>
-              <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                Tỷ lệ % trung bình cả 5 tiết
+              <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">
+                Tỷ lệ % trung bình 5 tiết
               </div>
-              <div className="flex items-baseline gap-2.5 mt-1">
+              <div className="flex items-center gap-2 mt-0.5">
                 <span
-                  className={`text-3xl font-extrabold font-mono ${
+                  className={`text-2xl font-extrabold font-mono ${
                     passed ? 'text-teal-700' : 'text-rose-600'
                   }`}
                 >
                   {averagePercent}%
                 </span>
-                <span className={`px-3 py-0.5 rounded-full text-xs font-extrabold border ${rankBadgeCls}`}>
+                <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border ${rankBadgeCls}`}>
                   Xếp loại: {rank}
                 </span>
               </div>
             </div>
             <div className="shrink-0">
               {passed ? (
-                <CheckCircle2 className="w-10 h-10 text-emerald-500" />
+                <CheckCircle2 className="w-7 h-7 text-emerald-500" />
               ) : (
-                <AlertTriangle className="w-10 h-10 text-rose-500" />
+                <AlertTriangle className="w-7 h-7 text-rose-500" />
               )}
             </div>
           </div>
 
           {/* Feedback message */}
           <p
-            className={`text-xs sm:text-sm leading-relaxed p-3.5 rounded-xl border ${
+            className={`text-xs leading-relaxed px-3 py-2.5 rounded-xl border ${
               passed
                 ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950'
                 : 'bg-rose-50/80 border-rose-200 text-rose-950'
@@ -133,17 +133,17 @@ export const SubmissionResultModal: React.FC<SubmissionResultModalProps> = ({
 
           {/* Breakdown of all 5 periods */}
           <div>
-            <div className="text-xs font-bold text-slate-700 uppercase tracking-wide mb-2">
-              Chi tiết tỷ lệ hoàn thành từng tiết (TH1 – TH5)
+            <div className="text-[10px] font-bold text-slate-600 uppercase tracking-wide mb-1.5">
+              Chi tiết tỷ lệ từng tiết (TH1 – TH5)
             </div>
-            <div className="grid grid-cols-5 gap-2">
+            <div className="grid grid-cols-5 gap-1.5">
               {PERIOD_LABELS.map(({ key, label }) => {
                 const pct = perPeriod[key];
                 const low = pct < 50;
                 return (
                   <div
                     key={key}
-                    className={`p-2.5 rounded-xl border text-center ${
+                    className={`py-2 px-1 rounded-xl border text-center ${
                       low
                         ? 'bg-rose-50 border-rose-200 text-rose-800'
                         : pct >= 86
@@ -152,41 +152,41 @@ export const SubmissionResultModal: React.FC<SubmissionResultModalProps> = ({
                     }`}
                   >
                     <div className="text-[10px] font-semibold opacity-80">{label}</div>
-                    <div className="text-base font-extrabold font-mono mt-0.5">{pct}%</div>
+                    <div className="text-sm font-extrabold font-mono mt-0.5">{pct}%</div>
                   </div>
                 );
               })}
             </div>
           </div>
 
-          {/* Scale legend */}
-          <div className="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap justify-between gap-1.5">
+          {/* Compact Scale legend */}
+          <div className="text-[10px] text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 flex flex-wrap justify-between gap-x-2 gap-y-0.5">
             <span>&lt;50%: <strong>Chưa đạt</strong></span>
             <span>50%: <strong>Đạt</strong></span>
             <span>51–65%: <strong>Khá</strong></span>
             <span>66–85%: <strong>Giỏi</strong></span>
             <span>86–100%: <strong>Xuất sắc</strong></span>
           </div>
+        </div>
 
-          {/* Action buttons */}
-          <div className="flex flex-wrap justify-end gap-2.5 pt-1">
-            <button
-              type="button"
-              onClick={onClose}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold cursor-pointer"
-            >
-              {!passed && <RotateCcw className="w-4 h-4" />}
-              {passed ? 'Đóng' : 'Quay lại rèn luyện thêm'}
-            </button>
-            <button
-              type="button"
-              onClick={onGoToReport}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-bold shadow-sm cursor-pointer"
-            >
-              <FileCheck2 className="w-4 h-4" />
-              Xem &amp; Xuất Báo cáo PDF
-            </button>
-          </div>
+        {/* Always-visible Footer Buttons */}
+        <div className="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer"
+          >
+            {!passed && <RotateCcw className="w-3.5 h-3.5" />}
+            {passed ? 'Đóng' : 'Quay lại rèn luyện'}
+          </button>
+          <button
+            type="button"
+            onClick={onGoToReport}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-sm cursor-pointer"
+          >
+            <FileCheck2 className="w-3.5 h-3.5" />
+            Xem &amp; Xuất PDF
+          </button>
         </div>
       </div>
     </div>
