@@ -8,6 +8,7 @@ import {
   Lock,
   LogOut,
   Monitor,
+  Send,
   Shield,
   ShieldAlert,
   ShieldCheck,
@@ -329,12 +330,13 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
         </div>
       </div>
 
-      {/* 10 Decision Scenarios (Single Attempt Only) */}
+      {/* 10 Decision Scenarios (Editable until Submit) */}
       <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
         {(() => {
           const totalScenarios = TH1_SCENARIOS.length;
           const answeredCount = TH1_SCENARIOS.filter((s) => Boolean(data.scenarioAnswers[s.id])).length;
           const allAnswered = answeredCount === totalScenarios;
+          const isSubmitted = Boolean(data.scenariosSubmitted);
           const correctCount = TH1_SCENARIOS.filter(
             (s) => data.scenarioAnswers[s.id] === s.correct
           ).length;
@@ -348,50 +350,45 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                     Bài tập tình huống nhận diện rủi ro ({totalScenarios} tình huống)
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Lưu ý: Mỗi câu hỏi chỉ được lựa chọn <strong>1 lần duy nhất</strong> (không thể thay đổi sau khi chọn). Kết quả số câu trả lời đúng sẽ hiển thị sau khi hoàn thành đủ {totalScenarios} câu.
+                    Sinh viên có thể chọn và thay đổi phương án trả lời trước khi nộp. Sau khi hoàn thành đủ {totalScenarios} tình huống, nhấn nút <strong>Submit</strong> bên dưới để hoàn tất và xem kết quả.
                   </p>
                 </div>
                 <span
                   className={`px-3 py-1 rounded-full text-xs font-bold border ${
-                    allAnswered
+                    isSubmitted
                       ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                      : allAnswered
+                      ? 'bg-teal-50 text-teal-800 border-teal-200'
                       : 'bg-amber-50 text-amber-800 border-amber-200'
                   }`}
                 >
-                  Đã trả lời: {answeredCount}/{totalScenarios} câu
+                  {isSubmitted
+                    ? `Đã nộp bài • Đúng ${correctCount}/${totalScenarios} câu`
+                    : `Đã chọn: ${answeredCount}/${totalScenarios} câu`}
                 </span>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {TH1_SCENARIOS.map((sc) => {
                   const chosen = data.scenarioAnswers[sc.id];
-                  const isLocked = Boolean(chosen);
                   const isCorrect = chosen === sc.correct;
 
                   return (
                     <div
                       key={sc.id}
                       className={`p-4 rounded-2xl border space-y-3 transition ${
-                        allAnswered
+                        isSubmitted
                           ? isCorrect
                             ? 'bg-emerald-50/40 border-emerald-200'
                             : 'bg-rose-50/40 border-rose-200'
-                          : isLocked
+                          : chosen
                           ? 'bg-slate-50 border-teal-200'
                           : 'bg-slate-50 border-slate-200'
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="font-bold text-slate-900 text-sm">{sc.title}</div>
-                          <p className="text-xs text-slate-600 mt-1 leading-relaxed">{sc.context}</p>
-                        </div>
-                        {isLocked && !allAnswered && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-teal-100 text-teal-800 text-[10px] font-bold shrink-0">
-                            <Lock className="w-3 h-3" />
-                            Đã chọn
-                          </span>
-                        )}
+                      <div>
+                        <div className="font-bold text-slate-900 text-sm">{sc.title}</div>
+                        <p className="text-xs text-slate-600 mt-1 leading-relaxed">{sc.context}</p>
                       </div>
 
                       <div className="space-y-2">
@@ -399,8 +396,8 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                           const selected = chosen === opt.id;
                           const isRightOption = opt.id === sc.correct;
 
-                          let styleCls = 'bg-white border-slate-200 text-slate-700';
-                          if (allAnswered) {
+                          let styleCls = 'bg-white border-slate-200 hover:border-teal-400 text-slate-700';
+                          if (isSubmitted) {
                             if (selected && isRightOption) {
                               styleCls = 'bg-emerald-50 border-emerald-500 text-emerald-950 font-medium';
                             } else if (selected && !isRightOption) {
@@ -412,26 +409,22 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                             }
                           } else if (selected) {
                             styleCls = 'bg-teal-50 border-teal-500 text-teal-950 font-medium ring-1 ring-teal-500';
-                          } else if (isLocked) {
-                            styleCls = 'bg-white/60 border-slate-200 text-slate-400';
-                          } else {
-                            styleCls = 'bg-white border-slate-200 hover:border-teal-400 text-slate-700';
                           }
 
                           return (
                             <label
                               key={opt.id}
                               className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-xs transition ${styleCls} ${
-                                isLocked ? 'cursor-not-allowed' : 'cursor-pointer'
+                                isSubmitted ? 'cursor-not-allowed' : 'cursor-pointer'
                               }`}
                             >
                               <input
                                 type="radio"
                                 name={`th1_${sc.id}`}
                                 checked={selected}
-                                disabled={isLocked}
+                                disabled={isSubmitted}
                                 onChange={() => {
-                                  if (isLocked) return;
+                                  if (isSubmitted) return;
                                   onChange({
                                     ...data,
                                     scenarioAnswers: { ...data.scenarioAnswers, [sc.id]: opt.id },
@@ -445,7 +438,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                         })}
                       </div>
 
-                      {allAnswered && (
+                      {isSubmitted && (
                         <div
                           className={`p-2.5 rounded-xl text-xs flex items-start gap-2 ${
                             isCorrect
@@ -469,8 +462,8 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                 })}
               </div>
 
-              {/* Result summary shown ONLY after all 10 scenarios are answered */}
-              {allAnswered ? (
+              {/* Submit Bar or Final Result Summary */}
+              {isSubmitted ? (
                 <div
                   className={`p-5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                     correctCount >= 8
@@ -503,8 +496,30 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                   </div>
                 </div>
               ) : (
-                <div className="p-3.5 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-600 text-center">
-                  Hãy hoàn thành đầy đủ <strong>{totalScenarios - answeredCount} tình huống còn lại</strong> để xem tổng số câu trả lời đúng và giải thích chi tiết.
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="text-xs text-slate-600">
+                    {allAnswered ? (
+                      <span className="text-teal-800 font-semibold">
+                        Bạn đã chọn đủ {totalScenarios}/{totalScenarios} tình huống. Hãy kiểm tra lại phương án trả lời rồi nhấn <strong>Submit</strong> để hoàn tất (không thể sửa sau khi Submit).
+                      </span>
+                    ) : (
+                      <span>
+                        Còn <strong>{totalScenarios - answeredCount} tình huống</strong> chưa chọn. Hoàn thành đủ {totalScenarios} câu để kích hoạt nút Submit.
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!allAnswered}
+                    onClick={() => {
+                      if (!allAnswered) return;
+                      onChange({ ...data, scenariosSubmitted: true });
+                    }}
+                    className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:bg-slate-300 disabled:text-slate-500 text-white text-sm font-bold shadow-sm transition cursor-pointer disabled:cursor-not-allowed shrink-0"
+                  >
+                    <Send className="w-4 h-4" />
+                    Submit bài tình huống
+                  </button>
                 </div>
               )}
             </>

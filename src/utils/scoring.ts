@@ -19,10 +19,12 @@ export function calculateAutoScores(sub: LabSubmission): AutoScores {
   if (sub.th1_data.testedRestrictedAction) th1 += 0.25;
   if (sub.th1_data.screenLockPracticed && sub.th1_data.logoutPracticed) th1 += 0.3;
 
-  const th1CorrectScenarios = TH1_SCENARIOS.filter(
-    (s) => sub.th1_data.scenarioAnswers[s.id] === s.correct
-  ).length;
-  th1 += (th1CorrectScenarios / TH1_SCENARIOS.length) * 0.7;
+  if (sub.th1_data.scenariosSubmitted) {
+    const th1CorrectScenarios = TH1_SCENARIOS.filter(
+      (s) => sub.th1_data.scenarioAnswers[s.id] === s.correct
+    ).length;
+    th1 += (th1CorrectScenarios / TH1_SCENARIOS.length) * 0.7;
+  }
 
   const w1 = sub.th1_data.worksheet;
   const w1Filled = [

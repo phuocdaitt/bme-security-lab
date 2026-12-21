@@ -585,6 +585,7 @@ export function createEmptySubmission(email: string): LabSubmission {
     screenLockPracticed: false,
     logoutPracticed: false,
     scenarioAnswers: {},
+    scenariosSubmitted: false,
     quizAnswers: { q1: '', q2: '', q3: '' },
     worksheet: {
       personalAccount: '',

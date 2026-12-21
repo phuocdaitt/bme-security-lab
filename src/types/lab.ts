@@ -47,6 +47,7 @@ export interface TH1Data {
   screenLockPracticed: boolean;
   logoutPracticed: boolean;
   scenarioAnswers: Record<string, string>; // scenarioId -> optionId
+  scenariosSubmitted?: boolean;
   quizAnswers: {
     q1: string;
     q2: string;
