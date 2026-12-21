@@ -15,6 +15,7 @@ import { LoginPage } from './components/LoginPage';
 import { OverviewPage } from './components/OverviewPage';
 import { PeriodTimer } from './components/PeriodTimer';
 import { ReportExportPage } from './components/ReportExportPage';
+import { SubmissionResultModal } from './components/SubmissionResultModal';
 import { LabTH1 } from './components/labs/LabTH1';
 import { LabTH2 } from './components/labs/LabTH2';
 import { LabTH3 } from './components/labs/LabTH3';
@@ -30,7 +31,12 @@ import {
   saveSession,
 } from './services/labApi';
 import type { LabSettings, LabSubmission, LabTabId, UserProfile } from './types/lab';
-import { calculateAutoScores, getModuleCompletion } from './utils/scoring';
+import {
+  calculateAutoScores,
+  evaluateOverallResult,
+  getModuleCompletion,
+  type OverallEvaluation,
+} from './utils/scoring';
 
 const INITIAL_SETTINGS: LabSettings = {
   courseTitle: 'Bài 7: An toàn phần mềm, dữ liệu và an ninh mạng y tế',
@@ -47,6 +53,7 @@ export function App() {
   const [submission, setSubmission] = useState<LabSubmission | null>(null);
   const [activeTab, setActiveTab] = useState<LabTabId>('overview');
   const [showChangePwd, setShowChangePwd] = useState(false);
+  const [submitModalResult, setSubmitModalResult] = useState<OverallEvaluation | null>(null);
   const [saveState, setSaveState] = useState<'saved' | 'saving' | 'error'>('saved');
   const [bannerMsg, setBannerMsg] = useState('');
 
@@ -105,8 +112,12 @@ export function App() {
     const res = await saveMySubmission(token, submitted);
     setSaveState(res.ok ? 'saved' : 'error');
     if (res.ok) {
-      setBannerMsg('Đã nộp bài thực hành hoàn chỉnh thành công! Bạn có thể xuất Báo cáo PDF để lưu minh chứng.');
-      window.setTimeout(() => setBannerMsg(''), 6000);
+      const evaluation = evaluateOverallResult(submitted);
+      setSubmitModalResult(evaluation);
+      setBannerMsg(
+        `Đã nộp bài! Tỷ lệ trung bình 5 tiết: ${evaluation.averagePercent}% — Xếp loại: ${evaluation.rank}.`
+      );
+      window.setTimeout(() => setBannerMsg(''), 7000);
     }
   };
 
@@ -153,6 +164,20 @@ export function App() {
             window.setTimeout(() => setBannerMsg(''), 4500);
           }}
           onClose={() => setShowChangePwd(false)}
+        />
+      )}
+
+      {/* Overall 5-Period Result Modal on Submit */}
+      {submitModalResult && (
+        <SubmissionResultModal
+          evaluation={submitModalResult}
+          studentName={user.fullName}
+          onClose={() => setSubmitModalResult(null)}
+          onGoToReport={() => {
+            setSubmitModalResult(null);
+            setActiveTab('report');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
         />
       )}
 

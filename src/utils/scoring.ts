@@ -169,6 +169,82 @@ export function getModuleCompletion(sub: LabSubmission): Record<'th1' | 'th2' | 
   };
 }
 
+export type OverallRank = 'Chưa đạt' | 'Đạt' | 'Khá' | 'Giỏi' | 'Xuất sắc';
+
+export interface OverallEvaluation {
+  perPeriod: Record<'th1' | 'th2' | 'th3' | 'th4' | 'th5', number>;
+  averagePercent: number;
+  passed: boolean;
+  rank: OverallRank;
+  headline: string;
+  message: string;
+}
+
+export function evaluateOverallResult(sub: LabSubmission): OverallEvaluation {
+  const perPeriod = getModuleCompletion(sub);
+  const averagePercent = Math.round(
+    (perPeriod.th1 + perPeriod.th2 + perPeriod.th3 + perPeriod.th4 + perPeriod.th5) / 5
+  );
+
+  if (averagePercent < 50) {
+    return {
+      perPeriod,
+      averagePercent,
+      passed: false,
+      rank: 'Chưa đạt',
+      headline: 'Chưa đạt yêu cầu — Cần rèn luyện thêm!',
+      message:
+        'Tỷ lệ hoàn thành trung bình 5 tiết của bạn đang dưới 50%. Hãy xem lại các tiết có tỷ lệ thấp bên dưới, bổ sung đầy đủ thao tác mô phỏng, phiếu kết quả và bài phản tư, sau đó nhấn "Cập nhật bài nộp" để nâng cao kết quả.',
+    };
+  }
+
+  if (averagePercent === 50) {
+    return {
+      perPeriod,
+      averagePercent,
+      passed: true,
+      rank: 'Đạt',
+      headline: 'Chúc mừng bạn đã Đạt yêu cầu bài thực hành!',
+      message:
+        'Bạn đạt đúng mức 50% trung bình cả 5 tiết. Bạn có thể tiếp tục hoàn thiện thêm các phiếu phân tích để đạt xếp loại cao hơn (Khá, Giỏi hoặc Xuất sắc).',
+    };
+  }
+
+  if (averagePercent <= 65) {
+    return {
+      perPeriod,
+      averagePercent,
+      passed: true,
+      rank: 'Khá',
+      headline: 'Chúc mừng bạn đã hoàn thành bài thực hành — Xếp loại Khá!',
+      message:
+        'Kết quả trung bình 5 tiết của bạn đạt mức Khá (51% – 65%). Hãy tiếp tục phát huy và củng cố thêm các thói quen bảo mật y tế.',
+    };
+  }
+
+  if (averagePercent <= 85) {
+    return {
+      perPeriod,
+      averagePercent,
+      passed: true,
+      rank: 'Giỏi',
+      headline: 'Chúc mừng bạn đã hoàn thành xuất sắc — Xếp loại Giỏi!',
+      message:
+        'Kết quả trung bình 5 tiết của bạn đạt mức Giỏi (66% – 85%). Bạn đã vận dụng tốt các kỹ năng an toàn phần mềm, giảm định danh dữ liệu, phòng chống phishing và xử lý sự cố.',
+    };
+  }
+
+  return {
+    perPeriod,
+    averagePercent,
+    passed: true,
+    rank: 'Xuất sắc',
+    headline: 'Chúc mừng! Bạn đạt xếp loại Xuất sắc!',
+    message:
+      'Kết quả trung bình 5 tiết của bạn đạt mức Xuất sắc (86% – 100%). Bạn đã nắm vững toàn diện chuẩn đầu ra CĐR 1 – CĐR 4 của Bài 7!',
+  };
+}
+
 export function calculateRubricTotal(rubric?: {
   riskIdentification: number;
   protectionActions: number;

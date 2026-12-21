@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { SELF_ASSESSMENT_ITEMS } from '../data/curriculum';
 import type { LabSubmission, UserProfile } from '../types/lab';
-import { calculateAutoScores, calculateRubricTotal } from '../utils/scoring';
+import { calculateAutoScores, calculateRubricTotal, evaluateOverallResult } from '../utils/scoring';
 import { downloadJson } from '../utils/csv';
 
 interface ReportExportPageProps {
@@ -24,6 +24,7 @@ export const ReportExportPage: React.FC<ReportExportPageProps> = ({
   onSubmitAll,
 }) => {
   const auto = calculateAutoScores(submission);
+  const overall = evaluateOverallResult(submission);
   const rubricTotal = calculateRubricTotal(submission.instructor_rubric);
 
   const handleDownloadJson = () => {
@@ -131,18 +132,20 @@ export const ReportExportPage: React.FC<ReportExportPageProps> = ({
         {/* Score Summary Box */}
         <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5 text-center text-xs print-avoid-break">
           {[
-            ['TH1 (Phần mềm)', `${auto.th1}/2.0`],
-            ['TH2 (Dữ liệu)', `${auto.th2}/2.0`],
-            ['TH3 (Phishing)', `${auto.th3}/2.0`],
-            ['TH4 (Mạng/SC)', `${auto.th4}/2.0`],
-            ['TH5 (Tích hợp)', `${auto.th5}/2.0`],
-            ['Điểm tự động', `${auto.total}/10`],
+            ['TH1 (Phần mềm)', `${overall.perPeriod.th1}%`],
+            ['TH2 (Dữ liệu)', `${overall.perPeriod.th2}%`],
+            ['TH3 (Phishing)', `${overall.perPeriod.th3}%`],
+            ['TH4 (Mạng/SC)', `${overall.perPeriod.th4}%`],
+            ['TH5 (Tích hợp)', `${overall.perPeriod.th5}%`],
+            ['TB 5 tiết', `${overall.averagePercent}% (${overall.rank})`],
           ].map(([lbl, val], idx) => (
             <div
               key={idx}
               className={`p-2.5 rounded-xl border ${
                 idx === 5
-                  ? 'bg-teal-50 border-teal-300 font-bold text-teal-900'
+                  ? overall.passed
+                    ? 'bg-teal-50 border-teal-300 font-bold text-teal-900'
+                    : 'bg-rose-50 border-rose-300 font-bold text-rose-900'
                   : 'bg-slate-50 border-slate-200'
               }`}
             >
@@ -150,6 +153,20 @@ export const ReportExportPage: React.FC<ReportExportPageProps> = ({
               <div className="text-sm font-extrabold mt-0.5">{val}</div>
             </div>
           ))}
+        </div>
+
+        {/* Overall Ranking Banner */}
+        <div
+          className={`p-3.5 rounded-xl border text-xs print-avoid-break ${
+            overall.passed
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
+              : 'bg-rose-50 border-rose-200 text-rose-950'
+          }`}
+        >
+          <strong>
+            {overall.headline} (Trung bình 5 tiết: {overall.averagePercent}% • Xếp loại: {overall.rank} • Điểm tự động: {auto.total}/10)
+          </strong>
+          <div className="mt-1 opacity-90">{overall.message}</div>
         </div>
 
         {/* Instructor Grade if Graded */}
