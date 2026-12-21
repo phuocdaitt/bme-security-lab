@@ -67,16 +67,28 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
     <div className="space-y-6">
       {/* Hero Banner */}
       <div className="bg-gradient-to-r from-teal-700 via-teal-800 to-cyan-900 rounded-3xl p-6 sm:p-8 text-white shadow-lg">
-        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-teal-200 mb-2">
-          <span className="px-2.5 py-1 rounded-full bg-white/15">BÀI THỰC HÀNH SỐ 7</span>
-          <span className="px-2.5 py-1 rounded-full bg-white/15">5 TIẾT × 45–50 PHÚT</span>
-          <span className="px-2.5 py-1 rounded-full bg-white/15">KỸ THUẬT Y SINH</span>
+        <div className="flex items-center gap-3.5 pb-4 mb-4 border-b border-white/15">
+          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white p-0.5 shadow-md shrink-0">
+            <img
+              src="/ctump-logo.png"
+              alt="Logo Trường Đại học Y Dược Cần Thơ"
+              className="w-full h-full object-contain rounded-full"
+            />
+          </div>
+          <div>
+            <div className="text-sm sm:text-base font-extrabold uppercase tracking-wide text-white">
+              Trường Đại học Y Dược Cần Thơ
+            </div>
+            <div className="text-xs text-teal-200 font-medium">
+              BÀI THỰC HÀNH SỐ 7
+            </div>
+          </div>
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-          An toàn Phần mềm, Dữ liệu và An ninh Mạng Y tế
+          Bài 7: An toàn Phần mềm, Dữ liệu và An ninh Mạng Y tế
         </h1>
         <p className="mt-2.5 text-sm text-teal-50/90 max-w-3xl leading-relaxed">
-          Bài thực hành giúp sinh viên Kỹ thuật Y sinh hình thành thói quen sử dụng phần mềm HIS/EMR, thiết bị y tế kết nối mạng (IoMT/PACS), dữ liệu sức khỏe và công cụ AI một cách an toàn, có trách nhiệm và đúng quy trình ứng phó sự cố.
+          Bài thực hành giúp sinh viên hình thành thói quen sử dụng phần mềm HIS/EMR, thiết bị y tế kết nối mạng, dữ liệu sức khỏe và công cụ AI một cách an toàn, có trách nhiệm và đúng quy trình ứng phó sự cố.
         </p>
 
         <div className="mt-5 flex flex-wrap gap-3">

@@ -7,7 +7,13 @@ export interface UserProfile {
   className: string;
   role: UserRole;
   mustChangePassword: boolean;
+  isActive?: boolean;
   lastLoginAt?: string | null;
+  createdAt?: string | null;
+}
+
+export interface ManagedAccount extends UserProfile {
+  isActive: boolean;
 }
 
 export interface LabSettings {
@@ -206,6 +212,7 @@ export interface StudentRecord {
   studentId: string;
   className: string;
   mustChangePassword: boolean;
+  isActive?: boolean;
   lastLoginAt?: string | null;
   submission: LabSubmission | null;
 }

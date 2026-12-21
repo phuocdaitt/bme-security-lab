@@ -90,15 +90,22 @@ export const ReportExportPage: React.FC<ReportExportPageProps> = ({
       <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-10 shadow-xs space-y-6 text-slate-900">
         {/* Formal Header */}
         <div className="border-b-2 border-slate-900 pb-4 flex flex-col sm:flex-row justify-between gap-3">
-          <div>
-            <div className="text-xs font-bold uppercase tracking-wider text-slate-600">
-              Trường Đại học Y Dược Cần Thơ • Ngành Kỹ thuật Y sinh
-            </div>
-            <h1 className="text-xl font-extrabold text-slate-900 mt-1">
-              PHIẾU BÁO CÁO THỰC HÀNH BÀI 7 (05 TIẾT)
-            </h1>
-            <div className="text-sm font-semibold text-teal-800">
-              An toàn Phần mềm, Dữ liệu và An ninh Mạng Y tế
+          <div className="flex items-start gap-3.5">
+            <img
+              src="/ctump-logo.png"
+              alt="Logo Trường Đại học Y Dược Cần Thơ"
+              className="w-14 h-14 object-contain rounded-full shrink-0"
+            />
+            <div>
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                Trường Đại học Y Dược Cần Thơ
+              </div>
+              <h1 className="text-xl font-extrabold text-slate-900 mt-0.5">
+                PHIẾU BÁO CÁO THỰC HÀNH BÀI 7
+              </h1>
+              <div className="text-sm font-semibold text-teal-800">
+                An toàn Phần mềm, Dữ liệu và An ninh Mạng Y tế
+              </div>
             </div>
           </div>
           <div className="text-xs space-y-1 sm:text-right">
