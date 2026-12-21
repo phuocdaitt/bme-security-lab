@@ -114,7 +114,6 @@ export const LabTH5: React.FC<LabTH5Props> = ({
                   type="text"
                   value={item.risk}
                   onChange={(e) => updateRisk(idx, 'risk', e.target.value)}
-                  placeholder="Ví dụ: Tải dữ liệu bệnh nhân lên AI công cộng..."
                   className="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
@@ -144,7 +143,6 @@ export const LabTH5: React.FC<LabTH5Props> = ({
                   type="text"
                   value={item.mitigation}
                   onChange={(e) => updateRisk(idx, 'mitigation', e.target.value)}
-                  placeholder="Dừng tải lên AI, xóa bản sao trái phép theo quy trình, báo giảng viên/IT..."
                   className="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
@@ -171,7 +169,6 @@ export const LabTH5: React.FC<LabTH5Props> = ({
             rows={3}
             value={data.alternativePlan}
             onChange={(e) => onChange({ ...data, alternativePlan: e.target.value })}
-            placeholder="Ví dụ: Sử dụng bộ dữ liệu giả lập do giảng viên cung cấp hoặc dữ liệu mở đã ẩn danh hợp lệ (như bộ dữ liệu công khai phục vụ giáo dục), xin phê duyệt hội đồng/người có thẩm quyền nếu cần dữ liệu nghiên cứu, chỉ dùng AI để hỗ trợ định dạng/khung lý thuyết không nhập dữ liệu người bệnh..."
             className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs leading-relaxed outline-none focus:ring-2 focus:ring-indigo-500"
           />
         </div>
@@ -250,7 +247,6 @@ export const LabTH5: React.FC<LabTH5Props> = ({
                       reviewShortAnswers: { ...data.reviewShortAnswers, [k]: e.target.value },
                     })
                   }
-                  placeholder="Nhập câu trả lời ngắn gọn..."
                   className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-teal-500"
                 />
               </div>
@@ -282,7 +278,6 @@ export const LabTH5: React.FC<LabTH5Props> = ({
               rows={7}
               value={data.reflection150to200}
               onChange={(e) => onChange({ ...data, reflection150to200: e.target.value })}
-              placeholder="Qua buổi thực hành Bài 7 về an toàn phần mềm, dữ liệu và an ninh mạng y tế, thói quen bảo mật quan trọng nhất mà em cam kết duy trì khi thực tập tại bệnh viện và phòng kỹ thuật thiết bị y sinh là..."
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs leading-relaxed outline-none focus:ring-2 focus:ring-indigo-500"
             />
             {refWords > 0 && refWords < 150 && (
