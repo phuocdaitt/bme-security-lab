@@ -6,6 +6,7 @@ interface PeriodTimerProps {
   defaultMinutes: number;
   activeTab: LabTabId;
   activeLabel: string;
+  compact?: boolean;
 }
 
 const LESSON_TABS: LabTabId[] = ['th1', 'th2', 'th3', 'th4', 'th5'];
@@ -14,6 +15,7 @@ export const PeriodTimer: React.FC<PeriodTimerProps> = ({
   defaultMinutes,
   activeTab,
   activeLabel,
+  compact = false,
 }) => {
   const initialMins = defaultMinutes || 45;
   const [minutesPreset, setMinutesPreset] = useState(initialMins);
@@ -33,12 +35,10 @@ export const PeriodTimer: React.FC<PeriodTimerProps> = ({
         }
         return prev;
       });
-      // Auto-start whenever entering a lesson section
       if (prevTabRef.current !== activeTab || !running) {
         setRunning(true);
       }
     } else if (prevTabRef.current !== activeTab) {
-      // Pause gently when viewing Overview or PDF Report
       setRunning(false);
     }
     prevTabRef.current = activeTab;
@@ -76,7 +76,9 @@ export const PeriodTimer: React.FC<PeriodTimerProps> = ({
 
   return (
     <div
-      className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs transition ${
+      className={`flex items-center gap-1.5 rounded-xl border transition-all duration-200 shrink-0 ${
+        compact ? 'px-2 py-1 text-[11px]' : 'px-2.5 py-1.5 text-xs'
+      } ${
         isDone
           ? 'bg-rose-50 border-rose-300 text-rose-800'
           : isLow
@@ -85,38 +87,45 @@ export const PeriodTimer: React.FC<PeriodTimerProps> = ({
           ? 'bg-blue-50 border-blue-200 text-blue-900'
           : 'bg-slate-50 border-slate-200 text-slate-700'
       }`}
-      title={`Đồng hồ đếm ngược cho ${activeLabel}`}
+      title={`Đồng hồ đếm ngược: ${activeLabel}`}
     >
-      <Clock className={`w-3.5 h-3.5 ${running ? 'text-blue-600 animate-pulse' : 'text-slate-400'}`} />
-      <span className="hidden md:inline font-medium text-slate-500">{activeLabel}:</span>
-      <span className="font-mono font-bold text-sm tracking-tight">{formatted}</span>
+      <Clock
+        className={`w-3.5 h-3.5 shrink-0 ${
+          running ? 'text-blue-600 animate-pulse' : 'text-slate-400'
+        }`}
+      />
+      <span className={`font-mono font-extrabold tracking-tight ${compact ? 'text-xs' : 'text-xs sm:text-sm'}`}>
+        {formatted}
+      </span>
 
-      <div className="flex items-center gap-1 ml-1">
+      <div className="flex items-center gap-0.5">
         <button
           type="button"
           onClick={() => setRunning(!running)}
-          className="p-1 rounded-lg bg-white border border-slate-200 hover:border-teal-400 hover:text-teal-700 cursor-pointer"
-          title={running ? 'Tạm dừng' : 'Tiếp tục đếm ngược'}
+          className="p-1 rounded-md bg-white border border-blue-200/80 hover:border-blue-400 hover:text-blue-700 cursor-pointer"
+          title={running ? 'Tạm dừng' : 'Tiếp tục'}
         >
-          {running ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+          {running ? <Pause className="w-2.5 h-2.5" /> : <Play className="w-2.5 h-2.5" />}
         </button>
         <button
           type="button"
           onClick={() => resetCurrentTimer(minutesPreset)}
-          className="p-1 rounded-lg bg-white border border-slate-200 hover:border-slate-400 cursor-pointer"
-          title="Đặt lại đồng hồ tiết này"
+          className="p-1 rounded-md bg-white border border-blue-200/80 hover:border-slate-400 cursor-pointer"
+          title="Đặt lại đồng hồ"
         >
-          <RotateCcw className="w-3 h-3" />
+          <RotateCcw className="w-2.5 h-2.5" />
         </button>
-        <select
-          value={minutesPreset}
-          onChange={(e) => resetCurrentTimer(Number(e.target.value))}
-          className="hidden sm:block text-[11px] bg-white border border-slate-200 rounded-md px-1 py-0.5 text-slate-600 outline-none cursor-pointer"
-          title="Chọn thời lượng mỗi tiết (45 hoặc 50 phút)"
-        >
-          <option value={45}>45p</option>
-          <option value={50}>50p</option>
-        </select>
+        {!compact && (
+          <select
+            value={minutesPreset}
+            onChange={(e) => resetCurrentTimer(Number(e.target.value))}
+            className="hidden xl:block text-[10px] bg-white border border-blue-200/80 rounded-md px-1 py-0.5 text-slate-600 outline-none cursor-pointer"
+            title="Thời lượng mỗi tiết"
+          >
+            <option value={45}>45p</option>
+            <option value={50}>50p</option>
+          </select>
+        )}
       </div>
     </div>
   );
