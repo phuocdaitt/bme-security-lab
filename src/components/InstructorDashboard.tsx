@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Award,
+  BarChart3,
   BookOpen,
   CheckCircle2,
   ClipboardCheck,
@@ -8,6 +9,7 @@ import {
   Edit3,
   KeyRound,
   Lock,
+  Printer,
   RefreshCw,
   Search,
   Settings,
@@ -15,6 +17,7 @@ import {
   Trash2,
   Unlock,
   Upload,
+  UserCheck,
   UserCog,
   UserPlus,
   Users,
@@ -39,7 +42,12 @@ import type {
   UserRole,
 } from '../types/lab';
 import { downloadCsv, parseStudentCsv } from '../utils/csv';
-import { calculateAutoScores, calculateRubricTotal } from '../utils/scoring';
+import {
+  calculateAutoScores,
+  calculateRubricTotal,
+  evaluateOverallResult,
+  type OverallRank,
+} from '../utils/scoring';
 
 interface InstructorDashboardProps {
   token: string;
@@ -52,13 +60,14 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
   currentUserEmail,
   onSettingsUpdated,
 }) => {
-  const [tab, setTab] = useState<'students' | 'accounts' | 'roster' | 'settings' | 'guide'>('students');
+  const [tab, setTab] = useState<'analytics' | 'students' | 'accounts' | 'roster' | 'settings' | 'guide'>('analytics');
   const [loading, setLoading] = useState(true);
   const [students, setStudents] = useState<StudentRecord[]>([]);
   const [accounts, setAccounts] = useState<ManagedAccount[]>([]);
   const [settings, setSettings] = useState<LabSettings | null>(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'in_progress' | 'submitted' | 'graded'>('all');
+  const [attendanceFilter, setAttendanceFilter] = useState<'all' | 'present' | 'absent'>('all');
   const [toast, setToast] = useState('');
 
   // Account management filters & modals
@@ -101,7 +110,7 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
   // Settings form
   const [allowedDomain, setAllowedDomain] = useState('student.ctump.edu.vn');
   const [allowAnyEmail, setAllowAnyEmail] = useState(false);
-  const [defaultPassword, setDefaultPassword] = useState('CTUMP@2026');
+  const [defaultPassword, setDefaultPassword] = useState('123456');
   const [periodMinutes, setPeriodMinutes] = useState(45);
 
   // Instructor pre-lab checklist
@@ -122,7 +131,7 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
         setSettings(res.settings);
         setAllowedDomain(res.settings.allowedDomain);
         setAllowAnyEmail(res.settings.allowAnyEmail);
-        setDefaultPassword(res.settings.defaultPassword || 'CTUMP@2026');
+        setDefaultPassword(res.settings.defaultPassword || '123456');
         setPeriodMinutes(res.settings.periodMinutes || 45);
       }
     }
@@ -133,6 +142,75 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
     fetchDashboard();
   }, [token]);
 
+  // Compute rich analytics across all students
+  const studentRowsWithStats = students.map((st) => {
+    const present = Boolean(st.lastLoginAt) || st.submission?.status === 'submitted' || st.submission?.status === 'graded';
+    const auto = st.submission
+      ? calculateAutoScores(st.submission)
+      : { th1: 0, th2: 0, th3: 0, th4: 0, th5: 0, total: 0 };
+    const overall = st.submission
+      ? evaluateOverallResult(st.submission)
+      : {
+          perPeriod: { th1: 0, th2: 0, th3: 0, th4: 0, th5: 0 },
+          averagePercent: 0,
+          passed: false,
+          rank: 'Chưa đạt' as OverallRank,
+          headline: '',
+          message: '',
+        };
+    const rubricTotal =
+      st.submission?.status === 'graded' ? calculateRubricTotal(st.submission.instructor_rubric) : null;
+    const finalScore10 = rubricTotal !== null ? rubricTotal : auto.total;
+
+    return {
+      student: st,
+      present,
+      auto,
+      overall,
+      rubricTotal,
+      finalScore10,
+    };
+  });
+
+  const totalCount = studentRowsWithStats.length;
+  const presentCount = studentRowsWithStats.filter((r) => r.present).length;
+  const absentCount = totalCount - presentCount;
+  const attendancePct = totalCount > 0 ? Math.round((presentCount / totalCount) * 100) : 0;
+  const pwdChangedCount = students.filter((s) => !s.mustChangePassword).length;
+  const submittedCount = students.filter(
+    (s) => s.submission?.status === 'submitted' || s.submission?.status === 'graded'
+  ).length;
+  const gradedCount = students.filter((s) => s.submission?.status === 'graded').length;
+  const passedCount = studentRowsWithStats.filter((r) => r.overall.passed).length;
+  const passRatePct = totalCount > 0 ? Math.round((passedCount / totalCount) * 100) : 0;
+
+  const avgClassScore =
+    totalCount > 0
+      ? Math.round(
+          (studentRowsWithStats.reduce((sum, r) => sum + r.finalScore10, 0) / totalCount) * 100
+        ) / 100
+      : 0;
+  const maxScore = totalCount > 0 ? Math.max(...studentRowsWithStats.map((r) => r.finalScore10)) : 0;
+  const minScore = totalCount > 0 ? Math.min(...studentRowsWithStats.map((r) => r.finalScore10)) : 0;
+
+  const avgByPeriod = (['th1', 'th2', 'th3', 'th4', 'th5'] as const).map((k) => ({
+    key: k.toUpperCase(),
+    pct:
+      totalCount > 0
+        ? Math.round(
+            studentRowsWithStats.reduce((sum, r) => sum + r.overall.perPeriod[k], 0) / totalCount
+          )
+        : 0,
+  }));
+
+  const rankDistribution: { rank: OverallRank; count: number; color: string }[] = [
+    { rank: 'Xuất sắc', count: studentRowsWithStats.filter((r) => r.overall.rank === 'Xuất sắc').length, color: 'bg-blue-700' },
+    { rank: 'Giỏi', count: studentRowsWithStats.filter((r) => r.overall.rank === 'Giỏi').length, color: 'bg-blue-500' },
+    { rank: 'Khá', count: studentRowsWithStats.filter((r) => r.overall.rank === 'Khá').length, color: 'bg-sky-500' },
+    { rank: 'Đạt', count: studentRowsWithStats.filter((r) => r.overall.rank === 'Đạt').length, color: 'bg-amber-500' },
+    { rank: 'Chưa đạt', count: studentRowsWithStats.filter((r) => r.overall.rank === 'Chưa đạt').length, color: 'bg-rose-500' },
+  ];
+
   const filteredStudents = students.filter((s) => {
     const matchText =
       !search.trim() ||
@@ -142,6 +220,12 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
     const st = s.submission?.status || 'in_progress';
     const matchStatus = statusFilter === 'all' || st === statusFilter;
     return matchText && matchStatus;
+  });
+
+  const filteredAnalyticsRows = studentRowsWithStats.filter((r) => {
+    if (attendanceFilter === 'present') return r.present;
+    if (attendanceFilter === 'absent') return !r.present;
+    return true;
   });
 
   const filteredAccounts = accounts.filter((a) => {
@@ -159,15 +243,119 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
     return matchText && matchRole && matchState;
   });
 
-  // Stats
-  const totalCount = students.length;
-  const loggedInCount = students.filter((s) => Boolean(s.lastLoginAt)).length;
-  const pwdChangedCount = students.filter((s) => !s.mustChangePassword).length;
-  const submittedCount = students.filter(
-    (s) => s.submission?.status === 'submitted' || s.submission?.status === 'graded'
-  ).length;
-  const gradedCount = students.filter((s) => s.submission?.status === 'graded').length;
+  // ===== Export Attendance CSV =====
+  const handleExportAttendanceCsv = () => {
+    const headers = [
+      'STT',
+      'MSSV',
+      'Ho_va_ten',
+      'Email',
+      'Lop',
+      'Diem_danh',
+      'Thoi_diem_diem_danh',
+      'Nhom',
+      'So_may',
+      'Doi_MK_lan_dau',
+    ];
+    const rows: (string | number)[][] = studentRowsWithStats.map((r, idx) => [
+      idx + 1,
+      r.student.studentId,
+      r.student.fullName,
+      r.student.email,
+      r.student.className || '',
+      r.present ? 'Có mặt' : 'Vắng mặt',
+      r.student.lastLoginAt ? new Date(r.student.lastLoginAt).toLocaleString('vi-VN') : '',
+      r.student.submission?.group_info?.groupName || '',
+      r.student.submission?.group_info?.computerNumber || '',
+      r.student.mustChangePassword ? 'Chưa đổi' : 'Đã đổi',
+    ]);
+    rows.push([]);
+    rows.push(['TỔNG KẾT ĐIỂM DANH', `Tổng SV: ${totalCount}`, `Có mặt: ${presentCount} (${attendancePct}%)`, `Vắng mặt: ${absentCount}`, '', '', '', '', '', '']);
+    downloadCsv(`Diem_danh_Bai7_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+    showToast('Đã xuất danh sách Điểm danh CSV (mở chuẩn trên Excel).');
+  };
 
+  // ===== Export Complete Class Grade Summary CSV =====
+  const handleExportGradebook = () => {
+    const headers = [
+      'STT',
+      'MSSV',
+      'Ho_va_ten',
+      'Email',
+      'Lop',
+      'Nhom',
+      'Diem_danh',
+      'TH1_%',
+      'TH2_%',
+      'TH3_%',
+      'TH4_%',
+      'TH5_%',
+      'TB_5_tiet_%',
+      'Xep_loai_5_tiet',
+      'Diem_Tu_dong_10',
+      'Rubric_Nguy_co_2',
+      'Rubric_Thao_tac_3',
+      'Rubric_Tinh_huong_3',
+      'Rubric_Bao_cao_2',
+      'Diem_Chinh_thuc_10',
+      'Trang_thai',
+      'Nhan_xet_GV',
+    ];
+    const rows: (string | number)[][] = studentRowsWithStats.map((item, idx) => {
+      const s = item.student;
+      const sub = s.submission;
+      const r = sub?.instructor_rubric || {
+        riskIdentification: 0,
+        protectionActions: 0,
+        caseAnalysis: 0,
+        reportAndTeamwork: 0,
+      };
+      return [
+        idx + 1,
+        s.studentId,
+        s.fullName,
+        s.email,
+        s.className,
+        sub?.group_info?.groupName || '',
+        item.present ? 'Có mặt' : 'Vắng mặt',
+        item.overall.perPeriod.th1,
+        item.overall.perPeriod.th2,
+        item.overall.perPeriod.th3,
+        item.overall.perPeriod.th4,
+        item.overall.perPeriod.th5,
+        item.overall.averagePercent,
+        item.overall.rank,
+        item.auto.total,
+        r.riskIdentification,
+        r.protectionActions,
+        r.caseAnalysis,
+        r.reportAndTeamwork,
+        item.rubricTotal !== null ? item.rubricTotal : '',
+        sub?.status === 'graded' ? 'Đã chấm' : sub?.status === 'submitted' ? 'Đã nộp' : 'Đang làm',
+        sub?.instructor_note || '',
+      ];
+    });
+    rows.push([]);
+    rows.push([
+      'TỔNG KẾT LỚP',
+      `Tổng SV: ${totalCount}`,
+      `Có mặt: ${presentCount}`,
+      `Vắng: ${absentCount}`,
+      `Đạt (≥50%): ${passedCount} (${passRatePct}%)`,
+      `Điểm TB: ${avgClassScore}/10`,
+      `Cao nhất: ${maxScore}`,
+      `Thấp nhất: ${minScore}`,
+      `Xuất sắc: ${rankDistribution[0].count}`,
+      `Giỏi: ${rankDistribution[1].count}`,
+      `Khá: ${rankDistribution[2].count}`,
+      `Đạt: ${rankDistribution[3].count}`,
+      `Chưa đạt: ${rankDistribution[4].count}`,
+    ]);
+    downloadCsv(`Tong_ket_diem_Bai7_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+    showToast('Đã xuất Bảng tổng kết điểm toàn bộ danh sách sinh viên (CSV).');
+  };
+
+  // ===== Handlers =====
   const openGradeModal = (st: StudentRecord) => {
     setGradingStudent(st);
     const existing = st.submission?.instructor_rubric;
@@ -264,9 +452,7 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
   };
 
   const handleDeleteAccount = async (acc: ManagedAccount) => {
-    if (!window.confirm(`Xác nhận XÓA vĩnh viễn tài khoản ${acc.fullName} (${acc.email}) cùng toàn bộ dữ liệu bài làm?`)) {
-      return;
-    }
+    if (!window.confirm(`Xác nhận XÓA vĩnh viễn tài khoản ${acc.fullName} (${acc.email})?`)) return;
     const res = await deleteAccountByInstructor(token, acc.email);
     if (res.ok) {
       showToast(`Đã xóa tài khoản ${acc.email}.`);
@@ -302,7 +488,7 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
     }
     const res = await importStudentsRoster(token, parsed);
     if (res.ok) {
-      showToast(`Đã nhập/cập nhật thành công ${res.imported} sinh viên vào danh sách lớp!`);
+      showToast(`Đã nhập thành công ${res.imported} sinh viên vào danh sách lớp!`);
       setCsvText('');
       fetchDashboard();
     } else {
@@ -342,63 +528,6 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
     showToast('Đã xuất danh sách tài khoản CSV.');
   };
 
-  const handleExportGradebook = () => {
-    const headers = [
-      'MSSV',
-      'Ho_ten',
-      'Email',
-      'Lop',
-      'Nhom',
-      'Da_doi_MK',
-      'Trang_thai',
-      'Auto_TH1',
-      'Auto_TH2',
-      'Auto_TH3',
-      'Auto_TH4',
-      'Auto_TH5',
-      'Tong_Tu_dong_10',
-      'Rubric_Nguy_co_2',
-      'Rubric_Thao_tac_3',
-      'Rubric_Tinh_huong_3',
-      'Rubric_Bao_cao_2',
-      'Diem_Chinh_thuc_10',
-      'Nhan_xet_GV',
-    ];
-    const rows = students.map((s) => {
-      const sub = s.submission;
-      const auto = sub ? calculateAutoScores(sub) : { th1: 0, th2: 0, th3: 0, th4: 0, th5: 0, total: 0 };
-      const r = sub?.instructor_rubric || {
-        riskIdentification: 0,
-        protectionActions: 0,
-        caseAnalysis: 0,
-        reportAndTeamwork: 0,
-      };
-      return [
-        s.studentId,
-        s.fullName,
-        s.email,
-        s.className,
-        sub?.group_info?.groupName || '',
-        s.mustChangePassword ? 'Chưa đổi' : 'Đã đổi',
-        sub?.status || 'in_progress',
-        auto.th1,
-        auto.th2,
-        auto.th3,
-        auto.th4,
-        auto.th5,
-        auto.total,
-        r.riskIdentification,
-        r.protectionActions,
-        r.caseAnalysis,
-        r.reportAndTeamwork,
-        sub?.status === 'graded' ? calculateRubricTotal(r) : '',
-        sub?.instructor_note || '',
-      ];
-    });
-    downloadCsv(`Bang_diem_Bai7_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
-    showToast('Đã xuất bảng điểm tổng hợp CSV (mở trực tiếp bằng Microsoft Excel).');
-  };
-
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     const res = await updateLabSettings(token, allowedDomain, allowAnyEmail, defaultPassword, periodMinutes);
@@ -418,39 +547,41 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-xs font-medium flex items-center gap-2 border border-teal-500/40">
-          <CheckCircle2 className="w-4 h-4 text-teal-400" />
+        <div className="no-print fixed bottom-5 right-5 z-50 bg-[#0b4da2] text-white px-4 py-3 rounded-xl shadow-xl text-xs font-semibold flex items-center gap-2 border border-blue-400/50">
+          <CheckCircle2 className="w-4 h-4 text-sky-200" />
           <span>{toast}</span>
         </div>
       )}
 
-      {/* Top stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+      {/* Top KPI Cards (hidden on print) */}
+      <div className="no-print grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         {[
-          ['Tổng sinh viên', totalCount, 'text-slate-900'],
-          ['Đã đăng nhập', loggedInCount, 'text-teal-700'],
-          ['Đã đổi MK lần đầu', pwdChangedCount, 'text-emerald-700'],
-          ['Đã nộp bài', submittedCount, 'text-indigo-700'],
-          ['Đã chấm Rubric', gradedCount, 'text-purple-700'],
-        ].map(([label, val, cls], idx) => (
-          <div key={idx} className="bg-white rounded-2xl border border-slate-200 p-4">
-            <div className="text-xs text-slate-500 font-medium">{label as string}</div>
-            <div className={`text-2xl font-extrabold mt-1 ${cls as string}`}>{val as number}</div>
+          ['Tổng sinh viên', totalCount, 'text-slate-900', 'bg-white border-blue-100'],
+          ['Có mặt (Điểm danh)', `${presentCount}/${totalCount}`, 'text-blue-700', 'bg-blue-50/70 border-blue-200'],
+          ['Vắng mặt', absentCount, 'text-rose-600', 'bg-white border-blue-100'],
+          ['Đã nộp bài', submittedCount, 'text-emerald-700', 'bg-white border-blue-100'],
+          ['Tỷ lệ Đạt (≥50%)', `${passRatePct}%`, 'text-blue-800', 'bg-white border-blue-100'],
+          ['Điểm TB lớp', `${avgClassScore}/10`, 'text-blue-700', 'bg-blue-50/70 border-blue-200'],
+        ].map(([label, val, cls, box], idx) => (
+          <div key={idx} className={`rounded-2xl border p-3.5 shadow-xs ${box as string}`}>
+            <div className="text-[11px] text-slate-500 font-semibold">{label as string}</div>
+            <div className={`text-xl font-extrabold mt-1 font-mono ${cls as string}`}>{val as string | number}</div>
           </div>
         ))}
       </div>
 
-      {/* Navigation Tabs */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-2 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1">
+      {/* Navigation Tabs + Quick Exports (hidden on print) */}
+      <div className="no-print bg-white rounded-2xl border border-blue-100 p-2.5 flex flex-wrap items-center justify-between gap-2 shadow-xs">
+        <div className="flex flex-wrap gap-1.5">
           {[
-            ['students', 'Bài làm & Chấm điểm', Users],
-            ['accounts', `Quản lý Tài khoản (${accounts.length})`, UserCog],
-            ['roster', 'Nhập danh sách CSV', Upload],
-            ['settings', 'Cấu hình Lớp', Settings],
-            ['guide', 'Đáp án & Checklist GV', BookOpen],
+            ['analytics', 'Thống kê & Điểm danh', BarChart3],
+            ['students', 'Chấm điểm', Users],
+            ['accounts', `Tài khoản (${accounts.length})`, UserCog],
+            ['roster', 'Nhập CSV', Upload],
+            ['settings', 'Cấu hình', Settings],
+            ['guide', 'Đáp án GV', BookOpen],
           ].map(([id, label, IconComp]) => {
             const Icon = IconComp as React.FC<{ className?: string }>;
             return (
@@ -458,10 +589,10 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
                 key={id as string}
                 type="button"
                 onClick={() => setTab(id as typeof tab)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${
                   tab === id
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-100'
+                    ? 'btn-3d-blue'
+                    : 'bg-blue-50/60 text-slate-700 hover:bg-blue-100/70 hover:text-blue-800'
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -471,38 +602,287 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
           })}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={fetchDashboard}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            className="btn-3d-white inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Làm mới
           </button>
           <button
             type="button"
+            onClick={handleExportAttendanceCsv}
+            className="btn-3d-white inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer"
+          >
+            <UserCheck className="w-3.5 h-3.5" />
+            Xuất Điểm danh
+          </button>
+          <button
+            type="button"
             onClick={handleExportGradebook}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+            className="btn-3d-emerald inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
-            Xuất bảng điểm CSV
+            Xuất Tổng kết điểm
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="btn-3d-blue inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            In PDF Tổng kết
           </button>
         </div>
       </div>
 
-      {/* TAB 1: Students & Grading */}
+      {/* TAB 1: ANALYTICS, ATTENDANCE & FULL CLASS SCORE SUMMARY */}
+      {tab === 'analytics' && (
+        <div className="no-print space-y-5">
+          <div className="grid lg:grid-cols-12 gap-5">
+            {/* Ranking Distribution */}
+            <div className="lg:col-span-6 bg-white rounded-2xl border border-blue-100 p-5 shadow-xs space-y-3.5">
+              <div className="flex items-center justify-between">
+                <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
+                  <Award className="w-4 h-4 text-blue-600" />
+                  Thống kê Xếp loại 5 tiết toàn lớp
+                </h3>
+                <span className="text-xs font-bold text-blue-700">
+                  Đạt ≥50%: {passedCount}/{totalCount} SV ({passRatePct}%)
+                </span>
+              </div>
+              <div className="space-y-2.5">
+                {rankDistribution.map((item) => {
+                  const pct = totalCount > 0 ? Math.round((item.count / totalCount) * 100) : 0;
+                  return (
+                    <div key={item.rank} className="space-y-1">
+                      <div className="flex justify-between text-xs font-semibold">
+                        <span className="text-slate-700">{item.rank}</span>
+                        <span className="font-mono text-slate-800">
+                          {item.count} SV ({pct}%)
+                        </span>
+                      </div>
+                      <div className="w-full h-2.5 bg-blue-50 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all ${item.color}`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-blue-50 text-center text-xs">
+                <div className="p-2 rounded-xl bg-blue-50/70">
+                  <div className="text-[10px] text-slate-500 font-semibold">Điểm TB</div>
+                  <div className="font-mono font-extrabold text-blue-800">{avgClassScore}</div>
+                </div>
+                <div className="p-2 rounded-xl bg-emerald-50">
+                  <div className="text-[10px] text-slate-500 font-semibold">Cao nhất</div>
+                  <div className="font-mono font-extrabold text-emerald-700">{maxScore}</div>
+                </div>
+                <div className="p-2 rounded-xl bg-rose-50">
+                  <div className="text-[10px] text-slate-500 font-semibold">Thấp nhất</div>
+                  <div className="font-mono font-extrabold text-rose-700">{minScore}</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Period Completion Averages + Attendance Summary */}
+            <div className="lg:col-span-6 bg-white rounded-2xl border border-blue-100 p-5 shadow-xs space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
+                  <BarChart3 className="w-4 h-4 text-blue-600" />
+                  Tỷ lệ hoàn thành trung bình từng tiết
+                </h3>
+                <span className="text-xs font-semibold text-slate-500">
+                  Đã đổi MK: {pwdChangedCount}/{totalCount} • Đã chấm: {gradedCount}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-5 gap-2.5 pt-1">
+                {avgByPeriod.map((p) => (
+                  <div key={p.key} className="flex flex-col items-center">
+                    <div className="w-full h-28 bg-blue-50 rounded-xl flex items-end p-1.5 border border-blue-100">
+                      <div
+                        className="w-full bg-gradient-to-t from-blue-700 to-sky-400 rounded-lg transition-all"
+                        style={{ height: `${Math.max(8, p.pct)}%` }}
+                      />
+                    </div>
+                    <div className="mt-1.5 text-xs font-extrabold font-mono text-blue-800">{p.pct}%</div>
+                    <div className="text-[11px] font-bold text-slate-500">{p.key}</div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between text-xs">
+                <div>
+                  <div className="font-extrabold text-blue-950">Tỷ lệ Điểm danh chuyên cần</div>
+                  <div className="text-blue-800 mt-0.5">
+                    Có mặt: <strong>{presentCount}</strong> • Vắng mặt: <strong>{absentCount}</strong>
+                  </div>
+                </div>
+                <div className="text-2xl font-extrabold font-mono text-blue-700">{attendancePct}%</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Complete Attendance & Score Summary Table */}
+          <div className="bg-white rounded-2xl border border-blue-100 p-5 shadow-xs space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">
+                Bảng Điểm danh &amp; Tổng kết Điểm toàn bộ Danh sách Sinh viên ({filteredAnalyticsRows.length})
+              </h3>
+              <div className="flex items-center gap-2">
+                <select
+                  value={attendanceFilter}
+                  onChange={(e) => setAttendanceFilter(e.target.value as typeof attendanceFilter)}
+                  className="px-3 py-1.5 rounded-xl border border-blue-200 text-xs font-semibold outline-none bg-white"
+                >
+                  <option value="all">Tất cả ({totalCount})</option>
+                  <option value="present">Có mặt ({presentCount})</option>
+                  <option value="absent">Vắng mặt ({absentCount})</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border border-blue-100 rounded-xl overflow-hidden">
+                <thead className="bg-blue-50 text-blue-950 font-bold">
+                  <tr>
+                    <th className="p-2.5 text-center w-10">STT</th>
+                    <th className="p-2.5">Sinh viên</th>
+                    <th className="p-2.5 text-center">Điểm danh</th>
+                    <th className="p-2.5 text-center">TH1–TH5 (%)</th>
+                    <th className="p-2.5 text-center">TB 5 tiết</th>
+                    <th className="p-2.5 text-center">Xếp loại</th>
+                    <th className="p-2.5 text-center">Điểm /10</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-blue-50">
+                  {filteredAnalyticsRows.map((item, idx) => (
+                    <tr key={item.student.email} className="hover:bg-blue-50/40">
+                      <td className="p-2.5 text-center font-mono text-slate-500">{idx + 1}</td>
+                      <td className="p-2.5">
+                        <div className="font-bold text-slate-900">{item.student.fullName}</div>
+                        <div className="font-mono text-[11px] text-slate-500">
+                          {item.student.studentId} • {item.student.email}
+                        </div>
+                      </td>
+                      <td className="p-2.5 text-center">
+                        {item.present ? (
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                            Có mặt
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">
+                            Vắng mặt
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-2.5 text-center font-mono text-[11px] text-slate-600">
+                        {item.overall.perPeriod.th1} · {item.overall.perPeriod.th2} · {item.overall.perPeriod.th3} ·{' '}
+                        {item.overall.perPeriod.th4} · {item.overall.perPeriod.th5}
+                      </td>
+                      <td className="p-2.5 text-center font-mono font-extrabold text-blue-800">
+                        {item.overall.averagePercent}%
+                      </td>
+                      <td className="p-2.5 text-center">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            item.overall.passed
+                              ? 'bg-blue-100 text-blue-800'
+                              : 'bg-rose-100 text-rose-700'
+                          }`}
+                        >
+                          {item.overall.rank}
+                        </span>
+                      </td>
+                      <td className="p-2.5 text-center font-mono font-extrabold text-slate-900">
+                        {item.finalScore10}
+                        {item.rubricTotal !== null && (
+                          <span className="ml-1 text-[10px] font-sans text-blue-600">(GV)</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PRINT-ONLY A4 CLASS ATTENDANCE & SCORE SUMMARY REPORT */}
+      <div className="print-only bg-white p-6 space-y-5 text-slate-900">
+        <div className="border-b-2 border-blue-900 pb-3 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <img src="/ctump-logo.png" alt="Logo CTUMP" className="w-14 h-14 object-contain rounded-full" />
+            <div>
+              <div className="text-xs font-bold uppercase text-blue-900">Trường Đại học Y Dược Cần Thơ</div>
+              <h1 className="text-lg font-extrabold">BẢNG ĐIỂM DANH &amp; TỔNG KẾT ĐIỂM THỰC HÀNH BÀI 7</h1>
+              <div className="text-xs text-slate-600">An toàn Phần mềm, Dữ liệu và An ninh Mạng Y tế</div>
+            </div>
+          </div>
+          <div className="text-xs text-right">
+            <div>Ngày xuất: {new Date().toLocaleDateString('vi-VN')}</div>
+            <div>Tổng SV: <strong>{totalCount}</strong> | Có mặt: <strong>{presentCount}</strong> | Vắng: <strong>{absentCount}</strong></div>
+            <div>Tỷ lệ Đạt: <strong>{passRatePct}%</strong> | Điểm TB: <strong>{avgClassScore}/10</strong></div>
+          </div>
+        </div>
+
+        <table className="w-full border border-slate-400 text-[10.5px] text-left">
+          <thead className="bg-blue-50 font-bold">
+            <tr>
+              <th className="p-1.5 border border-slate-300 text-center">STT</th>
+              <th className="p-1.5 border border-slate-300">MSSV</th>
+              <th className="p-1.5 border border-slate-300">Họ và tên</th>
+              <th className="p-1.5 border border-slate-300">Email</th>
+              <th className="p-1.5 border border-slate-300 text-center">Điểm danh</th>
+              <th className="p-1.5 border border-slate-300 text-center">TB 5 tiết</th>
+              <th className="p-1.5 border border-slate-300 text-center">Xếp loại</th>
+              <th className="p-1.5 border border-slate-300 text-center">Điểm /10</th>
+            </tr>
+          </thead>
+          <tbody>
+            {studentRowsWithStats.map((item, idx) => (
+              <tr key={item.student.email}>
+                <td className="p-1.5 border border-slate-300 text-center">{idx + 1}</td>
+                <td className="p-1.5 border border-slate-300 font-mono">{item.student.studentId}</td>
+                <td className="p-1.5 border border-slate-300 font-semibold">{item.student.fullName}</td>
+                <td className="p-1.5 border border-slate-300 font-mono text-[9.5px]">{item.student.email}</td>
+                <td className="p-1.5 border border-slate-300 text-center">{item.present ? 'Có mặt' : 'Vắng'}</td>
+                <td className="p-1.5 border border-slate-300 text-center font-mono">{item.overall.averagePercent}%</td>
+                <td className="p-1.5 border border-slate-300 text-center">{item.overall.rank}</td>
+                <td className="p-1.5 border border-slate-300 text-center font-mono font-bold">{item.finalScore10}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        <div className="flex justify-end pt-4 text-xs text-center">
+          <div className="w-56">
+            <div className="font-bold uppercase">Giảng viên phụ trách</div>
+            <div className="italic text-slate-500">(Ký và ghi rõ họ tên)</div>
+            <div className="h-14" />
+          </div>
+        </div>
+      </div>
+
+      {/* TAB 2: Students & Grading */}
       {tab === 'students' && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+        <div className="no-print bg-white rounded-2xl border border-blue-100 p-5 space-y-4 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="relative flex-1 min-w-[220px]">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-blue-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Tìm theo email, họ tên hoặc MSSV..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-indigo-500"
+                placeholder="Tìm email, họ tên hoặc MSSV..."
+                className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
             <select
@@ -518,11 +898,11 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border border-slate-200 rounded-xl overflow-hidden">
-              <thead className="bg-slate-100 text-slate-700 font-bold">
+            <table className="w-full text-left text-xs border border-blue-100 rounded-xl overflow-hidden">
+              <thead className="bg-blue-50 text-blue-950 font-bold">
                 <tr>
                   <th className="p-3">Sinh viên</th>
-                  <th className="p-3">Bảo mật MK</th>
+                  <th className="p-3">Mật khẩu</th>
                   <th className="p-3">Nhóm</th>
                   <th className="p-3 text-center">Tự động (TH1–5)</th>
                   <th className="p-3 text-center">Trạng thái</th>
@@ -530,13 +910,13 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
                   <th className="p-3 text-right">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-blue-50">
                 {filteredStudents.map((st) => {
                   const sub = st.submission;
                   const auto = sub ? calculateAutoScores(sub) : { th1: 0, th2: 0, th3: 0, th4: 0, th5: 0, total: 0 };
                   const rTotal = sub?.status === 'graded' ? calculateRubricTotal(sub.instructor_rubric) : null;
                   return (
-                    <tr key={st.email} className="hover:bg-slate-50">
+                    <tr key={st.email} className="hover:bg-blue-50/40">
                       <td className="p-3">
                         <div className="font-bold text-slate-900">{st.fullName}</div>
                         <div className="font-mono text-[11px] text-slate-500">
@@ -546,16 +926,16 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
                       <td className="p-3">
                         {st.mustChangePassword ? (
                           <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
-                            MK mặc định
+                            Mặc định
                           </span>
                         ) : (
                           <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                            Đã đổi MK ✓
+                            Đã đổi ✓
                           </span>
                         )}
                       </td>
                       <td className="p-3 text-slate-600">{sub?.group_info?.groupName || '—'}</td>
-                      <td className="p-3 text-center font-mono font-bold text-teal-700">
+                      <td className="p-3 text-center font-mono font-bold text-blue-700">
                         {auto.total}/10
                         <div className="text-[10px] font-normal text-slate-400">
                           {auto.th1} · {auto.th2} · {auto.th3} · {auto.th4} · {auto.th5}
@@ -565,7 +945,7 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                             sub?.status === 'graded'
-                              ? 'bg-indigo-100 text-indigo-800'
+                              ? 'bg-blue-100 text-blue-800'
                               : sub?.status === 'submitted'
                               ? 'bg-emerald-100 text-emerald-800'
                               : 'bg-slate-100 text-slate-600'
@@ -578,14 +958,14 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
                             : 'Đang làm'}
                         </span>
                       </td>
-                      <td className="p-3 text-center font-mono font-extrabold text-indigo-700">
+                      <td className="p-3 text-center font-mono font-extrabold text-blue-800">
                         {rTotal !== null ? `${rTotal}/10` : '—'}
                       </td>
                       <td className="p-3 text-right">
                         <button
                           type="button"
                           onClick={() => openGradeModal(st)}
-                          className="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold cursor-pointer"
+                          className="btn-3d-blue px-3 py-1.5 rounded-lg font-bold cursor-pointer"
                         >
                           Xem &amp; Chấm
                         </button>
@@ -596,7 +976,7 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
                 {filteredStudents.length === 0 && (
                   <tr>
                     <td colSpan={7} className="p-8 text-center text-slate-400">
-                      Chưa có sinh viên nào phù hợp bộ lọc.
+                      Không có sinh viên phù hợp.
                     </td>
                   </tr>
                 )}
@@ -606,24 +986,19 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
         </div>
       )}
 
-      {/* TAB 2: Full Account Management for Instructor */}
+      {/* TAB 3: Full Account Management */}
       {tab === 'accounts' && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+        <div className="no-print bg-white rounded-2xl border border-blue-100 p-5 space-y-4 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
-                <UserCog className="w-5 h-5 text-indigo-600" />
-                Quản lý Tài khoản Hệ thống (Sinh viên &amp; Giảng viên)
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Tạo mới, chỉnh sửa thông tin, phân quyền vai trò, khóa/mở khóa, đặt lại mật khẩu hoặc xóa tài khoản.
-              </p>
-            </div>
+            <h3 className="font-extrabold text-slate-900 text-base flex items-center gap-2">
+              <UserCog className="w-5 h-5 text-blue-600" />
+              Quản lý Tài khoản (Sinh viên &amp; Giảng viên)
+            </h3>
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={handleExportAccountsCsv}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+                className="btn-3d-white inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 Xuất DS tài khoản
@@ -631,7 +1006,7 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setShowCreateModal(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-xs cursor-pointer"
+                className="btn-3d-blue inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
               >
                 <UserPlus className="w-4 h-4" />
                 Tạo tài khoản mới
@@ -641,13 +1016,13 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
 
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="relative flex-1 min-w-[220px]">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-blue-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={accSearch}
                 onChange={(e) => setAccSearch(e.target.value)}
-                placeholder="Tìm theo email, họ tên, MSSV hoặc lớp..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-indigo-500"
+                placeholder="Tìm email, họ tên, MSSV hoặc lớp..."
+                className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
             <select
@@ -665,14 +1040,14 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
               className="px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none"
             >
               <option value="all">Mọi trạng thái</option>
-              <option value="active">Đang hoạt động</option>
+              <option value="active">Hoạt động</option>
               <option value="locked">Đang khóa</option>
             </select>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border border-slate-200 rounded-xl overflow-hidden">
-              <thead className="bg-slate-100 text-slate-700 font-bold">
+            <table className="w-full text-left text-xs border border-blue-100 rounded-xl overflow-hidden">
+              <thead className="bg-blue-50 text-blue-950 font-bold">
                 <tr>
                   <th className="p-3">Tài khoản</th>
                   <th className="p-3">MSSV / Mã</th>
@@ -683,18 +1058,16 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
                   <th className="p-3 text-right">Quản lý</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-blue-50">
                 {filteredAccounts.map((acc) => {
                   const isSelf = acc.email.toLowerCase() === currentUserEmail.toLowerCase();
                   return (
-                    <tr key={acc.email} className={`hover:bg-slate-50 ${!acc.isActive ? 'bg-rose-50/40' : ''}`}>
+                    <tr key={acc.email} className={`hover:bg-blue-50/40 ${!acc.isActive ? 'bg-rose-50/40' : ''}`}>
                       <td className="p-3">
                         <div className="font-bold text-slate-900 flex items-center gap-1.5">
                           <span>{acc.fullName}</span>
                           {isSelf && (
-                            <span className="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px]">
-                              Bạn
-                            </span>
+                            <span className="px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 text-[10px]">Bạn</span>
                           )}
                         </div>
                         <div className="font-mono text-[11px] text-slate-500">{acc.email}</div>
@@ -704,9 +1077,7 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
                       <td className="p-3 text-center">
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            acc.role === 'instructor'
-                              ? 'bg-indigo-100 text-indigo-800'
-                              : 'bg-teal-100 text-teal-800'
+                            acc.role === 'instructor' ? 'bg-blue-100 text-blue-800' : 'bg-sky-100 text-sky-800'
                           }`}
                         >
                           {acc.role === 'instructor' ? 'Giảng viên' : 'Sinh viên'}
@@ -731,8 +1102,8 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
                           <button
                             type="button"
                             onClick={() => openEditModal(acc)}
-                            className="p-1.5 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700 cursor-pointer"
-                            title="Sửa thông tin & vai trò"
+                            className="p-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 cursor-pointer"
+                            title="Sửa thông tin"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
@@ -742,7 +1113,7 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
                               setResetPwdTarget(acc);
                               setCustomResetPwd('');
                             }}
-                            className="p-1.5 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-600 hover:text-amber-800 cursor-pointer"
+                            className="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 cursor-pointer"
                             title="Đặt lại mật khẩu"
                           >
                             <KeyRound className="w-3.5 h-3.5" />
@@ -757,14 +1128,14 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
                                     ? 'bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700'
                                     : 'bg-emerald-100 hover:bg-emerald-200 text-emerald-700'
                                 }`}
-                                title={acc.isActive ? 'Khóa tài khoản' : 'Mở khóa tài khoản'}
+                                title={acc.isActive ? 'Khóa tài khoản' : 'Mở khóa'}
                               >
                                 {acc.isActive ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleDeleteAccount(acc)}
-                                className="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 cursor-pointer"
+                                className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer"
                                 title="Xóa tài khoản"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -776,80 +1147,73 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
                     </tr>
                   );
                 })}
-                {filteredAccounts.length === 0 && (
-                  <tr>
-                    <td colSpan={7} className="p-8 text-center text-slate-400">
-                      Không tìm thấy tài khoản nào.
-                    </td>
-                  </tr>
-                )}
               </tbody>
             </table>
           </div>
         </div>
       )}
 
-      {/* TAB 3: Bulk Roster Import */}
+      {/* TAB 4: Bulk Roster Import */}
       {tab === 'roster' && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 max-w-4xl">
+        <div className="no-print bg-white rounded-2xl border border-blue-100 p-5 space-y-4 max-w-4xl shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-              <Upload className="w-4 h-4 text-indigo-600" />
-              Nhập danh sách Sinh viên hàng loạt từ CSV / Excel
+            <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
+              <Upload className="w-4 h-4 text-blue-600" />
+              Nhập danh sách Sinh viên hàng loạt (CSV)
             </h3>
             <button
               type="button"
               onClick={handleDownloadSampleCsv}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+              className="btn-3d-white inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
-              Tải file CSV mẫu
+              Tải CSV mẫu
             </button>
           </div>
           <p className="text-xs text-slate-600">
-            Hỗ trợ các cột: <code className="bg-slate-100 px-1 rounded">email, full_name, student_id, class_name</code>. Toàn bộ sinh viên mới sẽ được cấp mật khẩu mặc định hiện tại (<strong className="font-mono">{defaultPassword}</strong>) và yêu cầu đổi ở lần đăng nhập đầu tiên.
+            Cột hỗ trợ: <code className="bg-blue-50 px-1.5 py-0.5 rounded text-blue-800">email, full_name, student_id, class_name</code> • Mật khẩu mặc định: <strong className="font-mono">{defaultPassword}</strong> (mã hóa hàm băm PBKDF2-SHA256).
           </p>
           <input
             type="file"
             accept=".csv,.txt"
             onChange={handleFileUpload}
-            className="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-semibold hover:file:bg-indigo-100 cursor-pointer"
+            className="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-blue-50 file:text-blue-700 file:font-bold hover:file:bg-blue-100 cursor-pointer"
           />
           <textarea
-            rows={8}
+            rows={7}
             value={csvText}
             onChange={(e) => setCsvText(e.target.value)}
-            className="w-full p-3 rounded-xl border border-slate-300 font-mono text-xs outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full p-3 rounded-xl border border-slate-300 font-mono text-xs outline-none focus:ring-2 focus:ring-blue-500"
           />
           <button
             type="button"
             onClick={handleImportCsv}
-            className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer"
+            className="btn-3d-blue px-5 py-2.5 rounded-xl text-xs font-bold cursor-pointer"
           >
-            Nhập danh sách sinh viên vào hệ thống
+            Nhập danh sách vào hệ thống
           </button>
         </div>
       )}
 
-      {/* TAB 4: Class Settings */}
+      {/* TAB 5: Class Settings */}
       {tab === 'settings' && (
         <form
           onSubmit={handleSaveSettings}
-          className="bg-white rounded-2xl border border-slate-200 p-6 max-w-2xl space-y-4"
+          className="no-print bg-white rounded-2xl border border-blue-100 p-6 max-w-2xl space-y-4 shadow-xs"
         >
-          <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
-            <Settings className="w-5 h-5 text-indigo-600" />
-            Cấu hình Đăng nhập &amp; Thời lượng tiết
+          <h3 className="font-extrabold text-slate-900 text-base flex items-center gap-2">
+            <Settings className="w-5 h-5 text-blue-600" />
+            Cấu hình Lớp học &amp; Mật khẩu mặc định
           </h3>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Tên miền email sinh viên cho phép đăng ký / tự đăng nhập
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              Tên miền email cho phép đăng ký / đăng nhập
             </label>
             <input
               type="text"
               value={allowedDomain}
               onChange={(e) => setAllowedDomain(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
           <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
@@ -857,26 +1221,26 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
               type="checkbox"
               checked={allowAnyEmail}
               onChange={(e) => setAllowAnyEmail(e.target.checked)}
-              className="w-4 h-4 accent-indigo-600"
+              className="w-4 h-4 accent-blue-600"
             />
             <span>Cho phép mọi email hợp lệ đăng ký / đăng nhập</span>
           </label>
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Mật khẩu mặc định cấp cho sinh viên
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Mật khẩu mặc định sinh viên
               </label>
               <input
                 type="text"
                 required
                 value={defaultPassword}
                 onChange={(e) => setDefaultPassword(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Thời lượng mặc định mỗi tiết (phút)
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Thời lượng mỗi tiết
               </label>
               <select
                 value={periodMinutes}
@@ -890,44 +1254,44 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
           </div>
           <button
             type="submit"
-            className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold cursor-pointer"
+            className="btn-3d-blue px-5 py-2.5 rounded-xl text-sm font-bold cursor-pointer"
           >
-            Lưu cấu hình lớp học
+            Lưu cấu hình
           </button>
         </form>
       )}
 
-      {/* TAB 5: Answer Key & Pre-lab Checklist */}
+      {/* TAB 6: Answer Key & Checklist */}
       {tab === 'guide' && (
-        <div className="grid lg:grid-cols-12 gap-5">
-          <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
-            <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-indigo-600" />
-              Gợi ý Đáp án / Định hướng Chấm điểm (Mục 8.1)
+        <div className="no-print grid lg:grid-cols-12 gap-5">
+          <div className="lg:col-span-7 bg-white rounded-2xl border border-blue-100 p-5 space-y-3 shadow-xs">
+            <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-blue-600" />
+              Định hướng Đáp án Chấm điểm (Mục 8.1)
             </h3>
             {INSTRUCTOR_ANSWER_KEY.map((item, idx) => (
-              <div key={idx} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-                <div className="font-bold text-indigo-900">{item.part}</div>
+              <div key={idx} className="p-3.5 rounded-xl bg-blue-50/50 border border-blue-100 text-xs">
+                <div className="font-bold text-blue-900">{item.part}</div>
                 <p className="text-slate-700 mt-1 leading-relaxed">{item.points}</p>
               </div>
             ))}
           </div>
-          <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 space-y-3 h-fit">
-            <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-              <ClipboardCheck className="w-4 h-4 text-teal-600" />
-              Danh mục Kiểm tra Trước buổi học (Mục 9.1)
+          <div className="lg:col-span-5 bg-white rounded-2xl border border-blue-100 p-5 space-y-3 h-fit shadow-xs">
+            <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
+              <ClipboardCheck className="w-4 h-4 text-blue-600" />
+              Checklist Trước buổi học (Mục 9.1)
             </h3>
             <div className="space-y-2">
               {INSTRUCTOR_CHECKLIST.map((item, idx) => (
                 <label
                   key={idx}
-                  className="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs cursor-pointer"
+                  className="flex items-start gap-2.5 p-2.5 rounded-xl bg-blue-50/40 border border-blue-100 text-xs cursor-pointer"
                 >
                   <input
                     type="checkbox"
                     checked={Boolean(checkedPrep[idx])}
                     onChange={(e) => setCheckedPrep({ ...checkedPrep, [idx]: e.target.checked })}
-                    className="mt-0.5 accent-teal-600"
+                    className="mt-0.5 accent-blue-600"
                   />
                   <span className={checkedPrep[idx] ? 'line-through text-slate-400' : 'text-slate-700'}>
                     {item}
@@ -941,65 +1305,61 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
 
       {/* MODAL: Create Account */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="no-print fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
-            <div className="bg-teal-700 text-white px-5 py-3.5 flex items-center justify-between">
+            <div className="bg-gradient-to-r from-[#0b4da2] to-[#2563eb] text-white px-5 py-3.5 flex items-center justify-between">
               <h3 className="font-bold text-sm flex items-center gap-2">
                 <UserPlus className="w-4 h-4" />
                 Tạo tài khoản mới
               </h3>
-              <button
-                type="button"
-                onClick={() => setShowCreateModal(false)}
-                className="p-1 rounded-lg hover:bg-white/10 cursor-pointer"
-              >
+              <button type="button" onClick={() => setShowCreateModal(false)} className="p-1 rounded-lg hover:bg-white/15 cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleCreateAccount} className="p-5 space-y-3 text-xs">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Địa chỉ Email *</label>
+                <label className="block font-bold text-slate-700 mb-1">Địa chỉ Email *</label>
                 <input
                   type="email"
                   required
                   value={newAccEmail}
                   onChange={(e) => setNewAccEmail(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Họ và tên *</label>
+                  <label className="block font-bold text-slate-700 mb-1">Họ và tên *</label>
                   <input
                     type="text"
                     required
                     value={newAccName}
                     onChange={(e) => setNewAccName(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">MSSV / Mã GV</label>
+                  <label className="block font-bold text-slate-700 mb-1">MSSV / Mã GV</label>
                   <input
                     type="text"
                     value={newAccId}
                     onChange={(e) => setNewAccId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Lớp / Đơn vị</label>
+                  <label className="block font-bold text-slate-700 mb-1">Lớp / Đơn vị</label>
                   <input
                     type="text"
                     value={newAccClass}
                     onChange={(e) => setNewAccClass(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Vai trò</label>
+                  <label className="block font-bold text-slate-700 mb-1">Vai trò</label>
                   <select
                     value={newAccRole}
                     onChange={(e) => setNewAccRole(e.target.value as UserRole)}
@@ -1011,14 +1371,14 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
                 </div>
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Mật khẩu (để trống sẽ dùng mật khẩu mặc định: <span className="font-mono">{defaultPassword}</span>)
+                <label className="block font-bold text-slate-700 mb-1">
+                  Mật khẩu (trống = mặc định <span className="font-mono">{defaultPassword}</span>)
                 </label>
                 <input
                   type="text"
                   value={newAccPwd}
                   onChange={(e) => setNewAccPwd(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono outline-none focus:ring-2 focus:ring-teal-500"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
               <label className="flex items-center gap-2 text-slate-700 cursor-pointer pt-1">
@@ -1026,22 +1386,15 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
                   type="checkbox"
                   checked={newAccMustChange}
                   onChange={(e) => setNewAccMustChange(e.target.checked)}
-                  className="w-4 h-4 accent-teal-600"
+                  className="w-4 h-4 accent-blue-600"
                 />
-                <span>Yêu cầu đổi mật khẩu ở lần đăng nhập đầu tiên</span>
+                <span>Cho phép đổi mật khẩu ngay lần đăng nhập đầu tiên</span>
               </label>
               <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowCreateModal(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-semibold cursor-pointer"
-                >
+                <button type="button" onClick={() => setShowCreateModal(false)} className="btn-3d-white px-4 py-2 rounded-xl font-bold cursor-pointer">
                   Hủy
                 </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold cursor-pointer"
-                >
+                <button type="submit" className="btn-3d-blue px-4 py-2 rounded-xl font-bold cursor-pointer">
                   Tạo tài khoản
                 </button>
               </div>
@@ -1052,58 +1405,54 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
 
       {/* MODAL: Edit Account */}
       {editingAccount && (
-        <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="no-print fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
-            <div className="bg-indigo-700 text-white px-5 py-3.5 flex items-center justify-between">
+            <div className="bg-gradient-to-r from-[#0b4da2] to-[#2563eb] text-white px-5 py-3.5 flex items-center justify-between">
               <h3 className="font-bold text-sm flex items-center gap-2">
                 <Edit3 className="w-4 h-4" />
                 Chỉnh sửa tài khoản
               </h3>
-              <button
-                type="button"
-                onClick={() => setEditingAccount(null)}
-                className="p-1 rounded-lg hover:bg-white/10 cursor-pointer"
-              >
+              <button type="button" onClick={() => setEditingAccount(null)} className="p-1 rounded-lg hover:bg-white/15 cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleSaveEditAccount} className="p-5 space-y-3 text-xs">
-              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-slate-600">
+              <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-100 font-mono text-blue-900">
                 {editingAccount.email}
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Họ và tên</label>
+                <label className="block font-bold text-slate-700 mb-1">Họ và tên</label>
                 <input
                   type="text"
                   required
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">MSSV / Mã GV</label>
+                  <label className="block font-bold text-slate-700 mb-1">MSSV / Mã GV</label>
                   <input
                     type="text"
                     value={editId}
                     onChange={(e) => setEditId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Lớp / Đơn vị</label>
+                  <label className="block font-bold text-slate-700 mb-1">Lớp / Đơn vị</label>
                   <input
                     type="text"
                     value={editClass}
                     onChange={(e) => setEditClass(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
               </div>
               {editingAccount.email.toLowerCase() !== currentUserEmail.toLowerCase() && (
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Vai trò</label>
+                  <label className="block font-bold text-slate-700 mb-1">Vai trò</label>
                   <select
                     value={editRole}
                     onChange={(e) => setEditRole(e.target.value as UserRole)}
@@ -1115,17 +1464,10 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
                 </div>
               )}
               <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setEditingAccount(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-semibold cursor-pointer"
-                >
+                <button type="button" onClick={() => setEditingAccount(null)} className="btn-3d-white px-4 py-2 rounded-xl font-bold cursor-pointer">
                   Hủy
                 </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer"
-                >
+                <button type="submit" className="btn-3d-blue px-4 py-2 rounded-xl font-bold cursor-pointer">
                   Lưu thay đổi
                 </button>
               </div>
@@ -1136,29 +1478,24 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
 
       {/* MODAL: Reset Password */}
       {resetPwdTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="no-print fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
             <div className="bg-amber-600 text-white px-5 py-3.5 flex items-center justify-between">
               <h3 className="font-bold text-sm flex items-center gap-2">
                 <KeyRound className="w-4 h-4" />
-                Đặt lại mật khẩu tài khoản
+                Đặt lại mật khẩu
               </h3>
-              <button
-                type="button"
-                onClick={() => setResetPwdTarget(null)}
-                className="p-1 rounded-lg hover:bg-white/10 cursor-pointer"
-              >
+              <button type="button" onClick={() => setResetPwdTarget(null)} className="p-1 rounded-lg hover:bg-white/15 cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleConfirmResetPwd} className="p-5 space-y-3 text-xs">
               <p className="text-slate-600">
-                Đặt lại mật khẩu cho <strong>{resetPwdTarget.fullName}</strong> (
-                <span className="font-mono">{resetPwdTarget.email}</span>). Người dùng sẽ được yêu cầu đổi mật khẩu sau khi đăng nhập lại.
+                Tài khoản: <strong>{resetPwdTarget.fullName}</strong> (<span className="font-mono">{resetPwdTarget.email}</span>)
               </p>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Mật khẩu mới (để trống để đặt về mật khẩu mặc định <span className="font-mono">{defaultPassword}</span>)
+                <label className="block font-bold text-slate-700 mb-1">
+                  Mật khẩu mới (trống = mặc định <span className="font-mono">{defaultPassword}</span>)
                 </label>
                 <input
                   type="text"
@@ -1168,18 +1505,11 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setResetPwdTarget(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-semibold cursor-pointer"
-                >
+                <button type="button" onClick={() => setResetPwdTarget(null)} className="btn-3d-white px-4 py-2 rounded-xl font-bold cursor-pointer">
                   Hủy
                 </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold cursor-pointer"
-                >
-                  Xác nhận đặt lại
+                <button type="submit" className="btn-3d px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold cursor-pointer">
+                  Xác nhận
                 </button>
               </div>
             </form>
@@ -1189,156 +1519,123 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
 
       {/* MODAL: Grading */}
       {gradingStudent && gradingStudent.submission && (
-        <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div className="no-print fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="sticky top-0 bg-indigo-700 text-white px-6 py-4 flex items-center justify-between">
+            <div className="sticky top-0 bg-gradient-to-r from-[#0b4da2] to-[#2563eb] text-white px-6 py-4 flex items-center justify-between">
               <div>
                 <h3 className="font-bold text-base flex items-center gap-2">
                   <Award className="w-5 h-5 text-amber-300" />
                   Chấm điểm Rubric 10 điểm — {gradingStudent.fullName} ({gradingStudent.studentId})
                 </h3>
-                <p className="text-xs text-indigo-100">{gradingStudent.email}</p>
+                <p className="text-xs text-blue-100">{gradingStudent.email}</p>
               </div>
-              <button
-                type="button"
-                onClick={() => setGradingStudent(null)}
-                className="p-1.5 rounded-lg hover:bg-white/10 cursor-pointer"
-              >
+              <button type="button" onClick={() => setGradingStudent(null)} className="p-1.5 rounded-lg hover:bg-white/15 cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="p-6 space-y-5 text-xs">
               <div className="grid sm:grid-cols-2 gap-3">
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <div className="font-bold text-slate-800">TH1 — Ba nguy cơ &amp; Khuyến nghị</div>
+                <div className="p-3 rounded-xl bg-blue-50/50 border border-blue-100">
+                  <div className="font-bold text-blue-950">TH1 — Ba nguy cơ &amp; Khuyến nghị</div>
                   <p className="mt-1 text-slate-600">
                     1) {gradingStudent.submission.th1_data.worksheet.risk1 || '—'} | 2){' '}
                     {gradingStudent.submission.th1_data.worksheet.risk2 || '—'} | 3){' '}
                     {gradingStudent.submission.th1_data.worksheet.risk3 || '—'}
                   </p>
-                  <p className="mt-1 text-slate-500">
-                    KN: {gradingStudent.submission.th1_data.worksheet.recommendation || '—'}
-                  </p>
+                  <p className="mt-1 text-slate-500">KN: {gradingStudent.submission.th1_data.worksheet.recommendation || '—'}</p>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <div className="font-bold text-slate-800">TH2 — Giải thích giảm định danh</div>
+                <div className="p-3 rounded-xl bg-blue-50/50 border border-blue-100">
+                  <div className="font-bold text-blue-950">TH2 — Giải thích giảm định danh</div>
                   <p className="mt-1 text-slate-600 line-clamp-4">
                     {gradingStudent.submission.th2_data.explanation100to150 || 'Chưa viết.'}
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <div className="font-bold text-slate-800">TH4 — Phiếu sự cố Ransomware</div>
-                  <p className="mt-1 text-slate-600">
-                    Báo ai: {gradingStudent.submission.th4_data.incidentReport.notifyWho || '—'}
-                  </p>
-                  <p className="mt-1 text-slate-500">
-                    Tránh: {gradingStudent.submission.th4_data.incidentReport.actionsAvoided || '—'}
-                  </p>
+                <div className="p-3 rounded-xl bg-blue-50/50 border border-blue-100">
+                  <div className="font-bold text-blue-950">TH4 — Phiếu sự cố Ransomware</div>
+                  <p className="mt-1 text-slate-600">Báo ai: {gradingStudent.submission.th4_data.incidentReport.notifyWho || '—'}</p>
+                  <p className="mt-1 text-slate-500">Tránh: {gradingStudent.submission.th4_data.incidentReport.actionsAvoided || '—'}</p>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <div className="font-bold text-slate-800">TH5 — Bài phản tư cá nhân (150–200 từ)</div>
+                <div className="p-3 rounded-xl bg-blue-50/50 border border-blue-100">
+                  <div className="font-bold text-blue-950">TH5 — Bài phản tư cá nhân</div>
                   <p className="mt-1 text-slate-600 line-clamp-4">
                     {gradingStudent.submission.th5_data.reflection150to200 || 'Chưa viết.'}
                   </p>
                 </div>
               </div>
 
-              <form onSubmit={handleSaveGrade} className="space-y-4 border-t border-slate-200 pt-4">
+              <form onSubmit={handleSaveGrade} className="space-y-4 border-t border-blue-100 pt-4">
                 <div className="grid sm:grid-cols-2 gap-3.5">
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      1. Nhận diện nguy cơ (Tối đa 2,0đ)
-                    </label>
+                    <label className="block font-bold text-slate-700 mb-1">1. Nhận diện nguy cơ (2,0đ)</label>
                     <input
                       type="number"
                       step="0.25"
                       min="0"
                       max="2"
                       value={rubricForm.riskIdentification}
-                      onChange={(e) =>
-                        setRubricForm({ ...rubricForm, riskIdentification: Number(e.target.value) })
-                      }
+                      onChange={(e) => setRubricForm({ ...rubricForm, riskIdentification: Number(e.target.value) })}
                       className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      2. Thao tác bảo vệ (Tối đa 3,0đ)
-                    </label>
+                    <label className="block font-bold text-slate-700 mb-1">2. Thao tác bảo vệ (3,0đ)</label>
                     <input
                       type="number"
                       step="0.25"
                       min="0"
                       max="3"
                       value={rubricForm.protectionActions}
-                      onChange={(e) =>
-                        setRubricForm({ ...rubricForm, protectionActions: Number(e.target.value) })
-                      }
+                      onChange={(e) => setRubricForm({ ...rubricForm, protectionActions: Number(e.target.value) })}
                       className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      3. Phân tích tình huống (Tối đa 3,0đ)
-                    </label>
+                    <label className="block font-bold text-slate-700 mb-1">3. Phân tích tình huống (3,0đ)</label>
                     <input
                       type="number"
                       step="0.25"
                       min="0"
                       max="3"
                       value={rubricForm.caseAnalysis}
-                      onChange={(e) =>
-                        setRubricForm({ ...rubricForm, caseAnalysis: Number(e.target.value) })
-                      }
+                      onChange={(e) => setRubricForm({ ...rubricForm, caseAnalysis: Number(e.target.value) })}
                       className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      4. Báo cáo và làm việc nhóm (Tối đa 2,0đ)
-                    </label>
+                    <label className="block font-bold text-slate-700 mb-1">4. Báo cáo &amp; làm việc nhóm (2,0đ)</label>
                     <input
                       type="number"
                       step="0.25"
                       min="0"
                       max="2"
                       value={rubricForm.reportAndTeamwork}
-                      onChange={(e) =>
-                        setRubricForm({ ...rubricForm, reportAndTeamwork: Number(e.target.value) })
-                      }
+                      onChange={(e) => setRubricForm({ ...rubricForm, reportAndTeamwork: Number(e.target.value) })}
                       className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Nhận xét của giảng viên</label>
+                  <label className="block font-bold text-slate-700 mb-1">Nhận xét của giảng viên</label>
                   <textarea
                     rows={2}
                     value={gradeNote}
                     onChange={(e) => setGradeNote(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
 
                 <div className="flex items-center justify-between pt-2">
-                  <div className="text-sm font-extrabold text-indigo-800">
-                    Tổng điểm Rubric: {calculateRubricTotal(rubricForm)} / 10 điểm
+                  <div className="text-sm font-extrabold text-blue-800">
+                    Tổng điểm: {calculateRubricTotal(rubricForm)} / 10 điểm
                   </div>
                   <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setGradingStudent(null)}
-                      className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-semibold cursor-pointer"
-                    >
+                    <button type="button" onClick={() => setGradingStudent(null)} className="btn-3d-white px-4 py-2 rounded-xl font-bold cursor-pointer">
                       Đóng
                     </button>
-                    <button
-                      type="submit"
-                      className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer"
-                    >
-                      Lưu điểm chính thức
+                    <button type="submit" className="btn-3d-blue px-5 py-2 rounded-xl font-bold cursor-pointer">
+                      Lưu điểm
                     </button>
                   </div>
                 </div>

@@ -1,9 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
-  Cloud,
   FileCheck2,
-  HardDrive,
   Home,
   KeyRound,
   LogOut,
@@ -23,7 +21,6 @@ import { LabTH4 } from './components/labs/LabTH4';
 import { LabTH5 } from './components/labs/LabTH5';
 import { PERIOD_SCHEDULE, createEmptySubmission } from './data/curriculum';
 import {
-  IS_CLOUD_MODE,
   getMySubmission,
   getPublicSettings,
   getSavedSession,
@@ -53,6 +50,7 @@ export function App() {
   const [submission, setSubmission] = useState<LabSubmission | null>(null);
   const [activeTab, setActiveTab] = useState<LabTabId>('overview');
   const [showChangePwd, setShowChangePwd] = useState(false);
+  const [skippedFirstPwdPrompt, setSkippedFirstPwdPrompt] = useState(false);
   const [submitModalResult, setSubmitModalResult] = useState<OverallEvaluation | null>(null);
   const [saveState, setSaveState] = useState<'saved' | 'saving' | 'error'>('saved');
   const [bannerMsg, setBannerMsg] = useState('');
@@ -68,14 +66,12 @@ export function App() {
     }
   }, []);
 
-  // Load student submission upon login
   useEffect(() => {
     if (!token || !user || user.role !== 'student') {
       setSubmission(null);
       return;
     }
     getMySubmission(token, user.email).then((sub) => {
-      // Pre-fill first group member with logged-in student if empty
       if (sub.group_info.members[0] && !sub.group_info.members[0].name) {
         const nextMembers = [...sub.group_info.members];
         nextMembers[0] = {
@@ -115,7 +111,7 @@ export function App() {
       const evaluation = evaluateOverallResult(submitted);
       setSubmitModalResult(evaluation);
       setBannerMsg(
-        `Đã nộp bài! Tỷ lệ trung bình 5 tiết: ${evaluation.averagePercent}% — Xếp loại: ${evaluation.rank}.`
+        `Đã nộp bài • Trung bình 5 tiết: ${evaluation.averagePercent}% (${evaluation.rank})`
       );
       window.setTimeout(() => setBannerMsg(''), 7000);
     }
@@ -126,6 +122,7 @@ export function App() {
     setToken(null);
     setUser(null);
     setSubmission(null);
+    setSkippedFirstPwdPrompt(false);
     setActiveTab('overview');
   };
 
@@ -136,38 +133,37 @@ export function App() {
         onLoginSuccess={(tok, usr) => {
           setToken(tok);
           setUser(usr);
+          setSkippedFirstPwdPrompt(false);
         }}
       />
     );
   }
 
-  // Force password change on first login
-  const mustChangeNow = user.mustChangePassword;
-
+  const promptFirstPwdChange = user.mustChangePassword && !skippedFirstPwdPrompt;
   const activePeriodLabel =
-    PERIOD_SCHEDULE.find((p) => p.id === activeTab)?.period || 'Buổi thực hành';
+    PERIOD_SCHEDULE.find((p) => p.id === activeTab)?.period || 'Thực hành';
   const completion = submission ? getModuleCompletion(submission) : null;
   const autoScores = submission ? calculateAutoScores(submission) : null;
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
-      {/* Forced or Voluntary Password Change Modal */}
-      {(mustChangeNow || showChangePwd) && (
+    <div className="min-h-screen bg-gradient-to-b from-[#eff6ff] via-[#f8fbff] to-white flex flex-col">
+      {(promptFirstPwdChange || showChangePwd) && (
         <ChangePasswordModal
           token={token}
           user={user}
-          forced={mustChangeNow}
+          forced={promptFirstPwdChange && !showChangePwd}
           onSuccess={(updated) => {
             setUser(updated);
             setShowChangePwd(false);
-            setBannerMsg('Đã cập nhật mật khẩu mới an toàn thành công!');
+            setSkippedFirstPwdPrompt(true);
+            setBannerMsg('Đã cập nhật mật khẩu mới an toàn!');
             window.setTimeout(() => setBannerMsg(''), 4500);
           }}
           onClose={() => setShowChangePwd(false)}
+          onSkipFirstLogin={() => setSkippedFirstPwdPrompt(true)}
         />
       )}
 
-      {/* Overall 5-Period Result Modal on Submit */}
       {submitModalResult && (
         <SubmissionResultModal
           evaluation={submitModalResult}
@@ -181,39 +177,26 @@ export function App() {
         />
       )}
 
-      {/* Sticky Top Header */}
-      <header className="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+      {/* Sticky White + Medical Blue Header */}
+      <header className="no-print sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-blue-100 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <img
               src="/ctump-logo.png"
               alt="Logo Trường Đại học Y Dược Cần Thơ"
-              className="w-10 h-10 object-contain rounded-full bg-white p-0.5 border border-slate-200 shadow-xs shrink-0"
+              className="w-10 h-10 object-contain rounded-full bg-white p-0.5 border border-blue-200 shadow-xs shrink-0"
             />
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-wide text-teal-800 leading-tight">
+              <div className="text-[11px] font-extrabold uppercase tracking-wide text-blue-700 leading-tight">
                 Trường Đại học Y Dược Cần Thơ
               </div>
-              <div className="font-extrabold text-sm text-slate-900 leading-tight flex flex-wrap items-center gap-2">
-                <span>Bài 7: An toàn Phần mềm, Dữ liệu &amp; An ninh Mạng Y tế</span>
-                <span className="inline-flex items-center gap-1 text-[11px] font-normal">
-                  {IS_CLOUD_MODE ? (
-                    <>
-                      <Cloud className="w-3 h-3 text-emerald-600" />
-                      <span className="text-emerald-700 font-medium">Cloud</span>
-                    </>
-                  ) : (
-                    <>
-                      <HardDrive className="w-3 h-3 text-sky-600" />
-                      <span className="text-sky-700 font-medium">Cục bộ</span>
-                    </>
-                  )}
-                </span>
+              <div className="font-extrabold text-sm text-slate-900 leading-tight">
+                Bài 7: An toàn Phần mềm, Dữ liệu &amp; An ninh Mạng Y tế
               </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             {user.role === 'student' && (
               <>
                 <PeriodTimer
@@ -221,18 +204,18 @@ export function App() {
                   activeTab={activeTab}
                   activeLabel={activePeriodLabel}
                 />
-                <div className="hidden sm:flex items-center gap-1.5 text-[11px] px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-600">
-                  <Save className="w-3.5 h-3.5 text-teal-600" />
+                <div className="hidden sm:flex items-center gap-1.5 text-[11px] px-2.5 py-1.5 rounded-xl bg-blue-50/70 border border-blue-100 text-blue-800 font-medium">
+                  <Save className="w-3.5 h-3.5 text-blue-600" />
                   {saveState === 'saving'
                     ? 'Đang lưu...'
                     : saveState === 'error'
                     ? 'Lỗi lưu'
-                    : 'Đã tự động lưu'}
+                    : 'Đã lưu'}
                 </div>
               </>
             )}
 
-            <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
+            <div className="flex items-center gap-2 pl-2 border-l border-blue-100">
               <div className="text-right hidden md:block">
                 <div className="text-xs font-bold text-slate-900">{user.fullName}</div>
                 <div className="text-[10px] font-mono text-slate-500">
@@ -242,7 +225,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setShowChangePwd(true)}
-                className="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 cursor-pointer"
+                className="btn-3d-white p-2 rounded-xl cursor-pointer"
                 title="Đổi mật khẩu"
               >
                 <KeyRound className="w-4 h-4" />
@@ -250,8 +233,8 @@ export function App() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold cursor-pointer"
-                title="Đăng xuất an toàn khỏi máy thực hành"
+                className="btn-3d-rose inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer"
+                title="Đăng xuất an toàn"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Đăng xuất</span>
@@ -262,19 +245,19 @@ export function App() {
 
         {/* 5-Period Student Navigation Bar */}
         {user.role === 'student' && (
-          <div className="border-t border-slate-100 bg-slate-50/80">
-            <div className="max-w-7xl mx-auto px-4 py-2 flex items-center gap-1.5 overflow-x-auto">
+          <div className="border-t border-blue-100 bg-blue-50/60">
+            <div className="max-w-7xl mx-auto px-4 py-2 flex items-center gap-2 overflow-x-auto">
               <button
                 type="button"
                 onClick={() => setActiveTab('overview')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 cursor-pointer ${
                   activeTab === 'overview'
-                    ? 'bg-teal-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:bg-white'
+                    ? 'btn-3d-blue'
+                    : 'bg-white border border-blue-100 text-slate-700 hover:border-blue-300 hover:text-blue-700'
                 }`}
               >
                 <Home className="w-3.5 h-3.5" />
-                Tổng quan &amp; Nhóm
+                Tổng quan
               </button>
 
               {PERIOD_SCHEDULE.map((p) => {
@@ -285,10 +268,10 @@ export function App() {
                     key={p.id}
                     type="button"
                     onClick={() => setActiveTab(p.id)}
-                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition cursor-pointer ${
+                    className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 cursor-pointer ${
                       active
-                        ? 'bg-teal-600 text-white shadow-xs'
-                        : 'text-slate-700 hover:bg-white border border-transparent hover:border-slate-200'
+                        ? 'btn-3d-blue'
+                        : 'bg-white border border-blue-100 text-slate-700 hover:border-blue-300 hover:text-blue-700'
                     }`}
                   >
                     <span>
@@ -300,7 +283,7 @@ export function App() {
                           ? 'bg-white/20 text-white'
                           : pct >= 80
                           ? 'bg-emerald-100 text-emerald-700'
-                          : 'bg-slate-200/80 text-slate-600'
+                          : 'bg-blue-50 text-blue-700'
                       }`}
                     >
                       {pct}%
@@ -312,10 +295,10 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setActiveTab('report')}
-                className={`ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition cursor-pointer ${
+                className={`ml-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 cursor-pointer ${
                   activeTab === 'report'
-                    ? 'bg-slate-900 text-white shadow-xs'
-                    : 'bg-white border border-slate-200 text-slate-800 hover:border-teal-400'
+                    ? 'btn-3d-blue'
+                    : 'btn-3d-white'
                 }`}
               >
                 <FileCheck2 className="w-3.5 h-3.5" />
@@ -326,11 +309,10 @@ export function App() {
         )}
       </header>
 
-      {/* Success Toast Banner */}
       {bannerMsg && (
         <div className="no-print max-w-7xl w-full mx-auto px-4 pt-4">
-          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm font-medium flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs sm:text-sm font-semibold flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
             <span>{bannerMsg}</span>
           </div>
         </div>
@@ -431,9 +413,9 @@ export function App() {
         )}
       </main>
 
-      {/* Footer */}
-      <footer className="no-print border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500">
-        Trường Đại học Y Dược Cần Thơ • Giáo trình Thực hành Bài 7: An toàn Phần mềm, Dữ liệu &amp; An ninh Mạng Y tế • 2026
+      {/* Clean Minimal Footer */}
+      <footer className="no-print border-t border-blue-100 bg-white py-3.5 text-center text-xs text-slate-500">
+        Trường Đại học Y Dược Cần Thơ — Bài 7: An toàn Phần mềm, Dữ liệu &amp; An ninh Mạng Y tế
       </footer>
     </div>
   );

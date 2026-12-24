@@ -43,7 +43,7 @@ export const ReportExportPage: React.FC<ReportExportPageProps> = ({
       <div className="no-print bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-bold text-slate-900 text-base flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-teal-600" />
+            <ShieldCheck className="w-5 h-5 text-blue-600" />
             Báo cáo Tổng hợp 5 Tiết Thực hành (Chuẩn nộp PDF / In ấn)
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -54,23 +54,23 @@ export const ReportExportPage: React.FC<ReportExportPageProps> = ({
           <button
             type="button"
             onClick={handleDownloadJson}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+            className="btn-3d-white inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer"
           >
             <FileJson className="w-4 h-4" />
-            Tải bản sao JSON
+            Tải JSON
           </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
+            className="btn-3d inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
           >
             <Printer className="w-4 h-4" />
-            In / Lưu Báo cáo PDF
+            In / Lưu PDF
           </button>
           <button
             type="button"
             onClick={onSubmitAll}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-sm cursor-pointer"
+            className="btn-3d-blue inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
           >
             {submission.status === 'submitted' || submission.status === 'graded' ? (
               <>
@@ -104,7 +104,7 @@ export const ReportExportPage: React.FC<ReportExportPageProps> = ({
               <h1 className="text-xl font-extrabold text-slate-900 mt-0.5">
                 PHIẾU BÁO CÁO THỰC HÀNH BÀI 7
               </h1>
-              <div className="text-sm font-semibold text-teal-800">
+              <div className="text-sm font-semibold text-blue-800">
                 An toàn Phần mềm, Dữ liệu và An ninh Mạng Y tế
               </div>
             </div>
@@ -144,7 +144,7 @@ export const ReportExportPage: React.FC<ReportExportPageProps> = ({
               className={`p-2.5 rounded-xl border ${
                 idx === 5
                   ? overall.passed
-                    ? 'bg-teal-50 border-teal-300 font-bold text-teal-900'
+                    ? 'bg-blue-50 border-blue-300 font-bold text-blue-900'
                     : 'bg-rose-50 border-rose-300 font-bold text-rose-900'
                   : 'bg-slate-50 border-slate-200'
               }`}
@@ -207,7 +207,7 @@ export const ReportExportPage: React.FC<ReportExportPageProps> = ({
 
         {/* TH1 Summary */}
         <div className="space-y-2 text-xs print-avoid-break">
-          <h3 className="font-bold text-sm uppercase text-teal-800 border-b border-teal-200 pb-1">
+          <h3 className="font-bold text-sm uppercase text-blue-800 border-b border-blue-200 pb-1">
             Tiết 1 — Phiếu Kết quả TH1: Sử dụng Phần mềm Y tế An toàn
           </h3>
           <div className="grid sm:grid-cols-3 gap-2">
@@ -235,7 +235,7 @@ export const ReportExportPage: React.FC<ReportExportPageProps> = ({
 
         {/* TH2 Summary */}
         <div className="space-y-2 text-xs print-avoid-break">
-          <h3 className="font-bold text-sm uppercase text-teal-800 border-b border-teal-200 pb-1">
+          <h3 className="font-bold text-sm uppercase text-blue-800 border-b border-blue-200 pb-1">
             Tiết 2 — Phiếu Kết quả TH2: Giảm định danh Dữ liệu EMR &amp; DICOM
           </h3>
           <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
@@ -254,7 +254,7 @@ export const ReportExportPage: React.FC<ReportExportPageProps> = ({
 
         {/* TH3 Summary */}
         <div className="space-y-2 text-xs print-avoid-break">
-          <h3 className="font-bold text-sm uppercase text-teal-800 border-b border-teal-200 pb-1">
+          <h3 className="font-bold text-sm uppercase text-blue-800 border-b border-blue-200 pb-1">
             Tiết 3 — Phiếu Phân tích Email &amp; Bảo vệ Tài khoản (TH3)
           </h3>
           <table className="w-full border border-slate-300 text-left text-[11px]">
@@ -301,7 +301,7 @@ export const ReportExportPage: React.FC<ReportExportPageProps> = ({
 
         {/* TH4 Summary */}
         <div className="space-y-2 text-xs print-avoid-break">
-          <h3 className="font-bold text-sm uppercase text-teal-800 border-b border-teal-200 pb-1">
+          <h3 className="font-bold text-sm uppercase text-blue-800 border-b border-blue-200 pb-1">
             Tiết 4 — Phiếu Báo cáo Sự cố Mô phỏng (TH4)
           </h3>
           <div className="grid sm:grid-cols-2 gap-2">
@@ -324,7 +324,7 @@ export const ReportExportPage: React.FC<ReportExportPageProps> = ({
 
         {/* TH5 Summary */}
         <div className="space-y-2.5 text-xs print-avoid-break">
-          <h3 className="font-bold text-sm uppercase text-teal-800 border-b border-teal-200 pb-1">
+          <h3 className="font-bold text-sm uppercase text-blue-800 border-b border-blue-200 pb-1">
             Tiết 5 — Tình huống Tích hợp, Phản tư Cá nhân &amp; Tự đánh giá (TH5)
           </h3>
           <div className="space-y-1">
@@ -349,7 +349,7 @@ export const ReportExportPage: React.FC<ReportExportPageProps> = ({
             {SELF_ASSESSMENT_ITEMS.map((item) => (
               <div key={item.id} className="flex items-center justify-between p-2 rounded bg-slate-50 border border-slate-200">
                 <span>{item.label}</span>
-                <strong className="ml-2 shrink-0 text-teal-800">
+                <strong className="ml-2 shrink-0 text-blue-800">
                   {submission.th5_data.selfAssessment[item.id] || 'Chưa đánh giá'}
                 </strong>
               </div>

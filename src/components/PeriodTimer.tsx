@@ -82,12 +82,12 @@ export const PeriodTimer: React.FC<PeriodTimerProps> = ({
           : isLow
           ? 'bg-amber-50 border-amber-300 text-amber-800'
           : running
-          ? 'bg-teal-50/70 border-teal-200 text-teal-900'
+          ? 'bg-blue-50 border-blue-200 text-blue-900'
           : 'bg-slate-50 border-slate-200 text-slate-700'
       }`}
       title={`Đồng hồ đếm ngược cho ${activeLabel}`}
     >
-      <Clock className={`w-3.5 h-3.5 ${running ? 'text-teal-600 animate-pulse' : 'text-slate-400'}`} />
+      <Clock className={`w-3.5 h-3.5 ${running ? 'text-blue-600 animate-pulse' : 'text-slate-400'}`} />
       <span className="hidden md:inline font-medium text-slate-500">{activeLabel}:</span>
       <span className="font-mono font-bold text-sm tracking-tight">{formatted}</span>
 

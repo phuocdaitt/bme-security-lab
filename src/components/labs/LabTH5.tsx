@@ -178,7 +178,7 @@ export const LabTH5: React.FC<LabTH5Props> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
           <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-            <BookCheck className="w-4 h-4 text-teal-600" />
+            <BookCheck className="w-4 h-4 text-blue-600" />
             2. Trắc nghiệm ôn tập tổng hợp (Chấm điểm tự động)
           </h3>
           <div className="space-y-3.5">
@@ -211,7 +211,7 @@ export const LabTH5: React.FC<LabTH5Props> = ({
                               reviewMcq: { ...data.reviewMcq, [q.id]: opt.id },
                             })
                           }
-                          className="mt-0.5 accent-teal-600"
+                          className="mt-0.5 accent-blue-600"
                         />
                         <span>{opt.label}</span>
                       </label>
@@ -247,7 +247,7 @@ export const LabTH5: React.FC<LabTH5Props> = ({
                       reviewShortAnswers: { ...data.reviewShortAnswers, [k]: e.target.value },
                     })
                   }
-                  className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-teal-500"
+                  className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
             ))}
@@ -293,7 +293,7 @@ export const LabTH5: React.FC<LabTH5Props> = ({
       {/* 9.2 Self Assessment + Closing Message + Submit */}
       <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
         <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
-          <Award className="w-5 h-5 text-teal-600" />
+          <Award className="w-5 h-5 text-blue-600" />
           5. Danh mục Tự đánh giá dành cho Sinh viên (Mục 9.2)
         </h3>
         <div className="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden">
@@ -334,9 +334,9 @@ export const LabTH5: React.FC<LabTH5Props> = ({
         </div>
 
         {/* Takeaway Banner (Mục 7.3) */}
-        <div className="p-4 rounded-2xl bg-teal-50 border border-teal-200 flex items-start gap-3">
-          <HeartHandshake className="w-6 h-6 text-teal-700 shrink-0 mt-0.5" />
-          <div className="text-xs sm:text-sm text-teal-950 leading-relaxed">
+        <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200 flex items-start gap-3">
+          <HeartHandshake className="w-6 h-6 text-blue-700 shrink-0 mt-0.5" />
+          <div className="text-xs sm:text-sm text-blue-950 leading-relaxed">
             <strong>Thông điệp cần ghi nhớ (Mục 7.3):</strong> Bảo mật thông tin y tế là trách nhiệm nghề nghiệp của mọi người tham gia chăm sóc, đào tạo và nghiên cứu sức khỏe. <strong>Khi chưa chắc chắn dữ liệu có được phép chia sẻ hay không, hãy dừng việc chia sẻ và hỏi người có thẩm quyền.</strong>
           </div>
         </div>
@@ -372,7 +372,7 @@ export const LabTH5: React.FC<LabTH5Props> = ({
             <button
               type="button"
               onClick={onSubmitAll}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold shadow-md shadow-teal-600/20 cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl btn-3d-blue text-sm font-bold shadow-md shadow-blue-600/20 cursor-pointer"
             >
               {status === 'submitted' || status === 'graded' ? (
                 <>

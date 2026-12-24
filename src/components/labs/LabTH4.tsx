@@ -52,7 +52,7 @@ export const LabTH4: React.FC<LabTH4Props> = ({ data, onChange, onNextTab }) => 
       {/* Header */}
       <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="px-3 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200 text-xs font-bold">
+          <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold">
             TIẾT 4 • THỰC HÀNH 4 (45–50 PHÚT)
           </span>
           <span className="text-xs font-semibold text-slate-500">Chuẩn đầu ra: CĐR 4</span>
@@ -69,7 +69,7 @@ export const LabTH4: React.FC<LabTH4Props> = ({ data, onChange, onNextTab }) => 
       <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
-            <Wifi className="w-5 h-5 text-teal-600" />
+            <Wifi className="w-5 h-5 text-blue-600" />
             Phần A — An toàn kết nối mạng &amp; Phân tách mạng Thiết bị Y tế (Mục 6.1)
           </h3>
           <button
@@ -80,7 +80,7 @@ export const LabTH4: React.FC<LabTH4Props> = ({ data, onChange, onNextTab }) => 
             }}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
           >
-            <Network className="w-3.5 h-3.5 text-teal-400" />
+            <Network className="w-3.5 h-3.5 text-blue-400" />
             Mở mô phỏng Windows Settings → Network &amp; Internet
           </button>
         </div>
@@ -88,7 +88,7 @@ export const LabTH4: React.FC<LabTH4Props> = ({ data, onChange, onNextTab }) => 
         {showWinNetPanel && (
           <div className="p-4 rounded-2xl bg-slate-900 text-slate-100 text-xs space-y-2 border border-slate-700">
             <div className="flex items-center justify-between border-b border-slate-700 pb-2">
-              <div className="flex items-center gap-2 font-bold text-teal-300">
+              <div className="flex items-center gap-2 font-bold text-blue-300">
                 <Globe className="w-4 h-4" />
                 Windows Settings → Network &amp; Internet (Chế độ chỉ quan sát — Không tự ý đổi cấu hình)
               </div>
@@ -130,7 +130,7 @@ export const LabTH4: React.FC<LabTH4Props> = ({ data, onChange, onNextTab }) => 
                       ? net.isSafe
                         ? 'bg-emerald-50 border-emerald-500 ring-1 ring-emerald-500'
                         : 'bg-rose-50 border-rose-400 ring-1 ring-rose-400'
-                      : 'bg-slate-50 border-slate-200 hover:border-teal-300'
+                      : 'bg-slate-50 border-slate-200 hover:border-blue-300'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -138,7 +138,7 @@ export const LabTH4: React.FC<LabTH4Props> = ({ data, onChange, onNextTab }) => 
                       {net.security.includes('Open') ? (
                         <WifiOff className="w-4 h-4 text-rose-500" />
                       ) : (
-                        <Lock className="w-4 h-4 text-teal-600" />
+                        <Lock className="w-4 h-4 text-blue-600" />
                       )}
                       <span className="font-mono font-bold text-xs text-slate-900">{net.ssid}</span>
                     </div>
@@ -205,7 +205,7 @@ export const LabTH4: React.FC<LabTH4Props> = ({ data, onChange, onNextTab }) => 
                             networkQuizAnswers: { ...data.networkQuizAnswers, [q.id]: opt.id },
                           })
                         }
-                        className="mt-0.5 accent-teal-600"
+                        className="mt-0.5 accent-blue-600"
                       />
                       <span>{opt.label}</span>
                     </label>
@@ -338,7 +338,7 @@ export const LabTH4: React.FC<LabTH4Props> = ({ data, onChange, onNextTab }) => 
                   }`}
                 >
                   <div className="flex items-start gap-3">
-                    <span className="w-7 h-7 rounded-lg bg-slate-900 text-white font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                    <span className="w-7 h-7 rounded-lg bg-[#0b4da2] text-white font-mono text-xs font-bold flex items-center justify-center shrink-0">
                       #{idx + 1}
                     </span>
                     <div className="text-xs">
@@ -356,7 +356,7 @@ export const LabTH4: React.FC<LabTH4Props> = ({ data, onChange, onNextTab }) => 
                       type="button"
                       disabled={idx === 0}
                       onClick={() => moveStep(idx, -1)}
-                      className="p-1.5 rounded-lg bg-white border border-slate-300 hover:border-teal-500 disabled:opacity-30 cursor-pointer"
+                      className="p-1.5 rounded-lg bg-white border border-slate-300 hover:border-blue-500 disabled:opacity-30 cursor-pointer"
                       title="Đưa lên"
                     >
                       <ArrowUp className="w-3.5 h-3.5" />
@@ -365,7 +365,7 @@ export const LabTH4: React.FC<LabTH4Props> = ({ data, onChange, onNextTab }) => 
                       type="button"
                       disabled={idx === data.orderedSteps.length - 1}
                       onClick={() => moveStep(idx, 1)}
-                      className="p-1.5 rounded-lg bg-white border border-slate-300 hover:border-teal-500 disabled:opacity-30 cursor-pointer"
+                      className="p-1.5 rounded-lg bg-white border border-slate-300 hover:border-blue-500 disabled:opacity-30 cursor-pointer"
                       title="Đưa xuống"
                     >
                       <ArrowDown className="w-3.5 h-3.5" />
@@ -381,7 +381,7 @@ export const LabTH4: React.FC<LabTH4Props> = ({ data, onChange, onNextTab }) => 
       {/* Section 6.4: Phiếu báo cáo sự cố mô phỏng */}
       <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
         <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
-          <ClipboardList className="w-5 h-5 text-teal-600" />
+          <ClipboardList className="w-5 h-5 text-blue-600" />
           Phiếu Báo cáo Sự cố Mô phỏng (Mục 6.4 — Bắt buộc hoàn thành)
         </h3>
 
@@ -398,7 +398,7 @@ export const LabTH4: React.FC<LabTH4Props> = ({ data, onChange, onNextTab }) => 
                 })
               }
               placeholder="Ví dụ: 10:15 ngày 21/12/2026"
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
           <div>
@@ -412,7 +412,7 @@ export const LabTH4: React.FC<LabTH4Props> = ({ data, onChange, onNextTab }) => 
                   incidentReport: { ...data.incidentReport, deviceLocation: e.target.value },
                 })
               }
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
           <div>
@@ -427,7 +427,7 @@ export const LabTH4: React.FC<LabTH4Props> = ({ data, onChange, onNextTab }) => 
                 })
               }
               placeholder="Tệp bị đổi đuôi .locked, không mở được tài liệu, hiện bảng đòi tiền chuộc..."
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
           <div>
@@ -442,7 +442,7 @@ export const LabTH4: React.FC<LabTH4Props> = ({ data, onChange, onNextTab }) => 
                 })
               }
               placeholder="Ghi nhận ứng dụng/tệp/trang web vừa thao tác trước khi cảnh báo xuất hiện..."
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
           <div>
@@ -457,7 +457,7 @@ export const LabTH4: React.FC<LabTH4Props> = ({ data, onChange, onNextTab }) => 
                 })
               }
               placeholder="Phòng IT / An toàn thông tin, Phòng Vật tư-TTBYT, Giảng viên / Trưởng khoa..."
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
           <div>
@@ -472,7 +472,7 @@ export const LabTH4: React.FC<LabTH4Props> = ({ data, onChange, onNextTab }) => 
                 })
               }
               placeholder="Dừng thao tác, ghi nhận thời gian/màn hình, báo ngay IT và chờ hướng dẫn cô lập..."
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
           <div className="md:col-span-2">
@@ -487,7 +487,7 @@ export const LabTH4: React.FC<LabTH4Props> = ({ data, onChange, onNextTab }) => 
                 })
               }
               placeholder="Không cắm USB, không tự xóa nhật ký/tệp, không tắt nguồn đột ngột khi chưa có lệnh IT, không trả tiền chuộc..."
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
         </div>
@@ -496,7 +496,7 @@ export const LabTH4: React.FC<LabTH4Props> = ({ data, onChange, onNextTab }) => 
           <button
             type="button"
             onClick={onNextTab}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold shadow-sm cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl btn-3d-blue text-sm font-semibold shadow-sm cursor-pointer"
           >
             Chuyển sang Tiết 5 (TH5 — Tổng kết &amp; Vận dụng)
             <ArrowRight className="w-4 h-4" />

@@ -93,7 +93,7 @@ export const LabTH3: React.FC<LabTH3Props> = ({ data, onChange, onNextTab }) => 
       {/* Header */}
       <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="px-3 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200 text-xs font-bold">
+          <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold">
             TIẾT 3 • THỰC HÀNH 3 (45–50 PHÚT)
           </span>
           <span className="text-xs font-semibold text-slate-500">Chuẩn đầu ra: CĐR 3</span>
@@ -108,9 +108,9 @@ export const LabTH3: React.FC<LabTH3Props> = ({ data, onChange, onNextTab }) => 
 
       {/* Safe Email Sandbox */}
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-        <div className="bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="bg-[#0b4da2] text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Mail className="w-5 h-5 text-teal-400" />
+            <Mail className="w-5 h-5 text-blue-400" />
             <span className="font-bold text-sm">HỘP THƯ PHÂN TÍCH AN TOÀN (CHẾ ĐỘ VĂN BẢN — LINK ĐÃ VÔ HIỆU HÓA)</span>
           </div>
           <span className="text-[11px] text-amber-300 font-medium">
@@ -131,12 +131,12 @@ export const LabTH3: React.FC<LabTH3Props> = ({ data, onChange, onNextTab }) => 
                   onClick={() => setSelectedEmailId(em.id)}
                   className={`w-full text-left p-3.5 rounded-xl border transition cursor-pointer ${
                     active
-                      ? 'bg-white border-teal-500 ring-1 ring-teal-500 shadow-xs'
+                      ? 'bg-white border-blue-500 ring-1 ring-blue-500 shadow-xs'
                       : 'bg-white/70 border-slate-200 hover:border-slate-300'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-xs text-teal-800">{em.code}</span>
+                    <span className="font-bold text-xs text-blue-800">{em.code}</span>
                     {v && (
                       <span
                         className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
@@ -208,14 +208,14 @@ export const LabTH3: React.FC<LabTH3Props> = ({ data, onChange, onNextTab }) => 
                           ? flag.isActualFlag
                             ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
                             : 'bg-amber-50 border-amber-300 text-amber-950'
-                          : 'bg-white border-slate-200 hover:border-teal-300 text-slate-700'
+                          : 'bg-white border-slate-200 hover:border-blue-300 text-slate-700'
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleFlag(flag.id)}
-                        className="mt-0.5 accent-teal-600"
+                        className="mt-0.5 accent-blue-600"
                       />
                       <div>
                         <div className="font-medium">{flag.text}</div>
@@ -247,7 +247,7 @@ export const LabTH3: React.FC<LabTH3Props> = ({ data, onChange, onNextTab }) => 
                         ? vOpt.id === activeEmail.correctVerdict
                           ? 'bg-emerald-50 border-emerald-500 text-emerald-900 ring-1 ring-emerald-500'
                           : 'bg-rose-50 border-rose-400 text-rose-900 ring-1 ring-rose-400'
-                        : 'bg-white border-slate-200 hover:border-teal-300 text-slate-700'
+                        : 'bg-white border-slate-200 hover:border-blue-300 text-slate-700'
                     }`}
                   >
                     {vOpt.label}
@@ -281,7 +281,7 @@ export const LabTH3: React.FC<LabTH3Props> = ({ data, onChange, onNextTab }) => 
         <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3.5">
           <div className="flex items-center justify-between">
             <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-              <KeyRound className="w-4 h-4 text-teal-600" />
+              <KeyRound className="w-4 h-4 text-blue-600" />
               Thực hành tạo Cụm mật khẩu mạnh (Mục 5.3)
             </h3>
             {data.passphraseTestPassed && (
@@ -298,7 +298,7 @@ export const LabTH3: React.FC<LabTH3Props> = ({ data, onChange, onNextTab }) => 
             value={testPassphrase}
             onChange={(e) => handlePassphraseChange(e.target.value)}
             placeholder="Ví dụ: CanTho-YSiNh#AnToan2026!"
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-xs focus:ring-2 focus:ring-teal-500 outline-none"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-xs focus:ring-2 focus:ring-blue-500 outline-none"
           />
           <div className="space-y-1.5">
             <div className="flex justify-between text-xs">
@@ -333,7 +333,7 @@ export const LabTH3: React.FC<LabTH3Props> = ({ data, onChange, onNextTab }) => 
               value={data.mfaDescription}
               onChange={(e) => onChange({ ...data, mfaDescription: e.target.value })}
               placeholder="Vào Cài đặt bảo mật → Bật 2FA/MFA → Quét mã QR bằng ứng dụng Authenticator → Lưu mã dự phòng an toàn..."
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-teal-500"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
         </div>
@@ -342,7 +342,7 @@ export const LabTH3: React.FC<LabTH3Props> = ({ data, onChange, onNextTab }) => 
         <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-              <Smartphone className="w-4 h-4 text-teal-600" />
+              <Smartphone className="w-4 h-4 text-blue-600" />
               Mô phỏng Ứng dụng MFA (TOTP) &amp; Bảo vệ OTP
             </h3>
             <button
@@ -351,7 +351,7 @@ export const LabTH3: React.FC<LabTH3Props> = ({ data, onChange, onNextTab }) => 
               className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition ${
                 data.mfaEnabledDemo
                   ? 'bg-emerald-600 text-white'
-                  : 'bg-slate-200 text-slate-700 hover:bg-teal-600 hover:text-white'
+                  : 'bg-slate-200 text-slate-700 hover:bg-blue-600 hover:text-white'
               }`}
             >
               {data.mfaEnabledDemo ? 'MFA: ĐANG BẬT ✓' : 'Bật MFA Demo'}
@@ -359,9 +359,9 @@ export const LabTH3: React.FC<LabTH3Props> = ({ data, onChange, onNextTab }) => 
           </div>
 
           {data.mfaEnabledDemo ? (
-            <div className="p-4 rounded-xl bg-slate-900 text-white flex items-center justify-between">
+            <div className="p-4 rounded-xl bg-[#0b4da2] text-white flex items-center justify-between">
               <div>
-                <div className="text-[11px] text-teal-300 font-semibold">CTUMP-HIS Authenticator (Demo)</div>
+                <div className="text-[11px] text-blue-300 font-semibold">CTUMP-HIS Authenticator (Demo)</div>
                 <div className="font-mono text-2xl font-extrabold tracking-widest mt-1">
                   {totpCode.slice(0, 3)} {totpCode.slice(3)}
                 </div>
@@ -369,7 +369,7 @@ export const LabTH3: React.FC<LabTH3Props> = ({ data, onChange, onNextTab }) => 
               <div className="text-right">
                 <div className="inline-flex items-center gap-1 text-xs text-slate-300">
                   <RefreshCw className="w-3.5 h-3.5 animate-spin" style={{ animationDuration: '4s' }} />
-                  Đổi sau <span className="font-mono font-bold text-teal-300">{totpRemaining}s</span>
+                  Đổi sau <span className="font-mono font-bold text-blue-300">{totpRemaining}s</span>
                 </div>
                 <div className="text-[10px] text-slate-400 mt-1">Không bao giờ đọc mã này cho người khác</div>
               </div>
@@ -420,7 +420,7 @@ export const LabTH3: React.FC<LabTH3Props> = ({ data, onChange, onNextTab }) => 
               value={data.otpRuleText}
               onChange={(e) => onChange({ ...data, otpRuleText: e.target.value })}
               placeholder="Không cung cấp mã OTP cho bất kỳ ai, kể cả người tự xưng là nhân viên IT..."
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-teal-500"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
         </div>
@@ -429,7 +429,7 @@ export const LabTH3: React.FC<LabTH3Props> = ({ data, onChange, onNextTab }) => 
       {/* Section 5.4: Phiếu phân tích email */}
       <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
         <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
-          <ShieldCheck className="w-5 h-5 text-teal-600" />
+          <ShieldCheck className="w-5 h-5 text-blue-600" />
           Phiếu Phân tích Email Mô phỏng (Mục 5.4 — Chuẩn giáo trình + Email C)
         </h3>
         <div className="overflow-x-auto">
@@ -461,7 +461,7 @@ export const LabTH3: React.FC<LabTH3Props> = ({ data, onChange, onNextTab }) => 
                         value={data.worksheet[eKey][field]}
                         onChange={(e) => updateWorksheet(eKey, field, e.target.value)}
                         placeholder="Nhập nhận xét..."
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500"
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 outline-none focus:ring-2 focus:ring-blue-500"
                       />
                     </td>
                   ))}
@@ -475,7 +475,7 @@ export const LabTH3: React.FC<LabTH3Props> = ({ data, onChange, onNextTab }) => 
           <button
             type="button"
             onClick={onNextTab}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold shadow-sm cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl btn-3d-blue text-sm font-semibold shadow-sm cursor-pointer"
           >
             Chuyển sang Tiết 4 (TH4)
             <ArrowRight className="w-4 h-4" />

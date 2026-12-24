@@ -15,7 +15,7 @@ import { calculateAutoScores } from '../utils/scoring';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
-const ENV_DEFAULT_PASSWORD = (import.meta.env.VITE_DEFAULT_STUDENT_PASSWORD as string) || 'CTUMP@2026';
+const ENV_DEFAULT_PASSWORD = (import.meta.env.VITE_DEFAULT_STUDENT_PASSWORD as string) || '123456';
 const ENV_ALLOWED_DOMAIN = (import.meta.env.VITE_ALLOWED_EMAIL_DOMAIN as string) || 'student.ctump.edu.vn';
 
 export const IS_CLOUD_MODE = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
@@ -25,8 +25,8 @@ const supabase: SupabaseClient | null = IS_CLOUD_MODE
   : null;
 
 // ===== Local / Lab Mode Storage Keys =====
-const LS_USERS = 'bme_lab_users_v1';
-const LS_SETTINGS = 'bme_lab_settings_v1';
+const LS_USERS = 'bme_lab_users_v2';
+const LS_SETTINGS = 'bme_lab_settings_v2';
 const LS_SUBMISSIONS = 'bme_lab_submissions_v1';
 const LS_SESSION = 'bme_lab_session_v1';
 

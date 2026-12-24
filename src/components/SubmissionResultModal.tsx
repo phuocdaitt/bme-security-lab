@@ -35,13 +35,13 @@ export const SubmissionResultModal: React.FC<SubmissionResultModalProps> = ({
 
   const headerBg =
     rank === 'Xuất sắc'
-      ? 'from-emerald-600 via-teal-600 to-cyan-700'
+      ? 'from-blue-700 via-blue-600 to-sky-600'
       : rank === 'Giỏi'
-      ? 'from-teal-600 to-cyan-700'
+      ? 'from-blue-600 to-sky-600'
       : rank === 'Khá'
-      ? 'from-sky-600 to-indigo-700'
+      ? 'from-sky-600 to-blue-600'
       : rank === 'Đạt'
-      ? 'from-amber-500 to-teal-600'
+      ? 'from-amber-500 to-blue-600'
       : 'from-rose-600 to-red-700';
 
   const rankBadgeCls =
@@ -170,11 +170,11 @@ export const SubmissionResultModal: React.FC<SubmissionResultModalProps> = ({
         </div>
 
         {/* Always-visible Footer Buttons */}
-        <div className="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
+        <div className="px-4 py-3 bg-blue-50/60 border-t border-blue-100 flex items-center justify-end gap-2 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer"
+            className="btn-3d-white inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer"
           >
             {!passed && <RotateCcw className="w-3.5 h-3.5" />}
             {passed ? 'Đóng' : 'Quay lại rèn luyện'}
@@ -182,7 +182,7 @@ export const SubmissionResultModal: React.FC<SubmissionResultModalProps> = ({
           <button
             type="button"
             onClick={onGoToReport}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-sm cursor-pointer"
+            className="btn-3d-blue inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
           >
             <FileCheck2 className="w-3.5 h-3.5" />
             Xem &amp; Xuất PDF

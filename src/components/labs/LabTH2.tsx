@@ -98,7 +98,7 @@ export const LabTH2: React.FC<LabTH2Props> = ({ studentId, data, onChange, onNex
       {/* Header */}
       <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="px-3 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200 text-xs font-bold">
+          <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold">
             TIẾT 2 • THỰC HÀNH 2 (45–50 PHÚT)
           </span>
           <span className="text-xs font-semibold text-slate-500">Chuẩn đầu ra: CĐR 2</span>
@@ -118,7 +118,7 @@ export const LabTH2: React.FC<LabTH2Props> = ({ studentId, data, onChange, onNex
       <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-teal-50 text-teal-700">
+            <div className="p-2 rounded-xl bg-blue-50 text-blue-700">
               <FileSpreadsheet className="w-5 h-5" />
             </div>
             <div>
@@ -134,7 +134,7 @@ export const LabTH2: React.FC<LabTH2Props> = ({ studentId, data, onChange, onNex
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl btn-3d-blue text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer"
           >
             <Download className="w-4 h-4" />
             Xuất tệp CSV đã xử lý (Nộp CĐR 2)
@@ -272,7 +272,7 @@ export const LabTH2: React.FC<LabTH2Props> = ({ studentId, data, onChange, onNex
                     <td className="px-3.5 py-2.5 font-mono font-semibold text-slate-800">
                       {row.sampleId}
                       {row.isCoreCurriculum && (
-                        <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-teal-50 text-teal-700 font-sans">
+                        <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 font-sans">
                           Mẫu GT
                         </span>
                       )}
@@ -314,7 +314,7 @@ export const LabTH2: React.FC<LabTH2Props> = ({ studentId, data, onChange, onNex
       {/* Safe Sharing Channel Quiz */}
       <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
         <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-          <Lock className="w-4 h-4 text-teal-600" />
+          <Lock className="w-4 h-4 text-blue-600" />
           Lựa chọn kênh lưu trữ &amp; chia sẻ dữ liệu học tập an toàn
         </h3>
         <div className="grid sm:grid-cols-3 gap-3">
@@ -349,7 +349,7 @@ export const LabTH2: React.FC<LabTH2Props> = ({ studentId, data, onChange, onNex
                     ? opt.ok
                       ? 'bg-emerald-50 border-emerald-500 ring-1 ring-emerald-500'
                       : 'bg-rose-50 border-rose-400 ring-1 ring-rose-400'
-                    : 'bg-slate-50 border-slate-200 hover:border-teal-300'
+                    : 'bg-slate-50 border-slate-200 hover:border-blue-300'
                 }`}
               >
                 <div className="font-bold text-xs text-slate-900">{opt.title}</div>
@@ -376,7 +376,7 @@ export const LabTH2: React.FC<LabTH2Props> = ({ studentId, data, onChange, onNex
       {/* Phiếu kết quả TH2 (Section 4.5) */}
       <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
         <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
-          <Database className="w-5 h-5 text-teal-600" />
+          <Database className="w-5 h-5 text-blue-600" />
           Phiếu Kết quả Thực hành 2 — Phân loại trường dữ liệu (Mục 4.5)
         </h3>
         <div className="overflow-x-auto">
@@ -405,7 +405,7 @@ export const LabTH2: React.FC<LabTH2Props> = ({ studentId, data, onChange, onNex
                     <select
                       value={columnCategories[key]}
                       onChange={(e) => setCategory(key, e.target.value as ColumnCategory)}
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-teal-500"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-blue-500"
                     >
                       {CATEGORY_OPTIONS.map((o) => (
                         <option key={o.value} value={o.value}>
@@ -425,7 +425,7 @@ export const LabTH2: React.FC<LabTH2Props> = ({ studentId, data, onChange, onNex
                         })
                       }
                       placeholder="Nhập biện pháp xử lý (loại bỏ / nhóm tuổi / tách PHI / giữ mã mẫu)..."
-                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500"
+                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 outline-none focus:ring-2 focus:ring-blue-500"
                     />
                   </td>
                 </tr>
@@ -453,7 +453,7 @@ export const LabTH2: React.FC<LabTH2Props> = ({ studentId, data, onChange, onNex
                     discussionAnswers: { ...data.discussionAnswers, q1: e.target.value },
                   })
                 }
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-teal-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
             <div>
@@ -469,7 +469,7 @@ export const LabTH2: React.FC<LabTH2Props> = ({ studentId, data, onChange, onNex
                     discussionAnswers: { ...data.discussionAnswers, q2: e.target.value },
                   })
                 }
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-teal-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
             <div>
@@ -485,7 +485,7 @@ export const LabTH2: React.FC<LabTH2Props> = ({ studentId, data, onChange, onNex
                     discussionAnswers: { ...data.discussionAnswers, q3: e.target.value },
                   })
                 }
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-teal-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
           </div>
@@ -516,7 +516,7 @@ export const LabTH2: React.FC<LabTH2Props> = ({ studentId, data, onChange, onNex
                 value={data.explanation100to150}
                 onChange={(e) => onChange({ ...data, explanation100to150: e.target.value })}
                 placeholder="Nhóm chúng em đã thực hiện loại bỏ các trường định danh trực tiếp gồm Họ tên, Số điện thoại và tách bỏ mã định danh người bệnh trong thẻ DICOM header..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs leading-relaxed outline-none focus:ring-2 focus:ring-teal-500"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs leading-relaxed outline-none focus:ring-2 focus:ring-blue-500"
               />
               {wordCount > 0 && wordCount < 100 && (
                 <div className="mt-1.5 text-[11px] text-amber-700 flex items-center gap-1">
@@ -530,7 +530,7 @@ export const LabTH2: React.FC<LabTH2Props> = ({ studentId, data, onChange, onNex
               <button
                 type="button"
                 onClick={onNextTab}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold shadow-sm cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl btn-3d-blue text-sm font-semibold shadow-sm cursor-pointer"
               >
                 Chuyển sang Tiết 3 (TH3)
                 <ArrowRight className="w-4 h-4" />

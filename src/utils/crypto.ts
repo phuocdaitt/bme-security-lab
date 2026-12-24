@@ -1,5 +1,7 @@
-// Web Crypto API password hashing (SHA-256 + per-user random salt) for Local/Lab mode
-// Cloud mode uses PostgreSQL pgcrypto bcrypt on the server side.
+// Strong Cryptographic Password Hashing (PBKDF2-HMAC-SHA256, 100,000 iterations + 128-bit random salt)
+// Used in browser storage mode; Cloud mode uses PostgreSQL pgcrypto bcrypt (cost 12) on the server.
+
+const PBKDF2_ITERATIONS = 100_000;
 
 export function generateSalt(length = 16): string {
   const bytes = new Uint8Array(length);
@@ -7,23 +9,70 @@ export function generateSalt(length = 16): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-export async function hashPassword(password: string, salt: string): Promise<string> {
-  const data = new TextEncoder().encode(`${salt}:${password}`);
-  const digest = await crypto.subtle.digest('SHA-256', data);
-  const hashHex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
-  return `${salt}$${hashHex}`;
+function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+async function derivePbkdf2Hex(password: string, saltHex: string, iterations: number): Promise<string> {
+  const enc = new TextEncoder();
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(password),
+    { name: 'PBKDF2' },
+    false,
+    ['deriveBits']
+  );
+  const bits = await crypto.subtle.deriveBits(
+    {
+      name: 'PBKDF2',
+      salt: enc.encode(saltHex),
+      iterations,
+      hash: 'SHA-256',
+    },
+    keyMaterial,
+    256
+  );
+  return Array.from(new Uint8Array(bits), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export async function hashPassword(password: string, salt = generateSalt()): Promise<string> {
+  const derivedHex = await derivePbkdf2Hex(password, salt, PBKDF2_ITERATIONS);
+  return `pbkdf2$${PBKDF2_ITERATIONS}$${salt}$${derivedHex}`;
 }
 
 export async function verifyPassword(password: string, storedHash: string): Promise<boolean> {
   const parts = storedHash.split('$');
-  if (parts.length !== 2) return false;
-  const [salt] = parts;
-  const computed = await hashPassword(password, salt);
-  return computed === storedHash;
+
+  // Modern format: pbkdf2$<iterations>$<salt>$<hashHex>
+  if (parts.length === 4 && parts[0] === 'pbkdf2') {
+    const iterations = Number(parts[1]) || PBKDF2_ITERATIONS;
+    const salt = parts[2];
+    const expectedHex = parts[3];
+    const computedHex = await derivePbkdf2Hex(password, salt, iterations);
+    return constantTimeEqual(computedHex, expectedHex);
+  }
+
+  // Backward compatibility with legacy salted SHA-256 format: <salt>$<hashHex>
+  if (parts.length === 2) {
+    const [salt, expectedHex] = parts;
+    const data = new TextEncoder().encode(`${salt}:${password}`);
+    const digest = await crypto.subtle.digest('SHA-256', data);
+    const computedHex = Array.from(new Uint8Array(digest), (b) =>
+      b.toString(16).padStart(2, '0')
+    ).join('');
+    return constantTimeEqual(computedHex, expectedHex);
+  }
+
+  return false;
 }
 
 export interface PasswordStrengthResult {
-  score: number; // 0 to 100
+  score: number;
   label: 'Rất yếu' | 'Yếu' | 'Trung bình' | 'Mạnh' | 'Rất mạnh';
   entropyBits: number;
   checks: {
@@ -38,8 +87,17 @@ export interface PasswordStrengthResult {
 }
 
 const COMMON_WEAK = [
-  '123456', '12345678', 'password', 'ctump@2026', 'admin123', 'admin@123',
-  'qwerty', 'sinhvien', 'benhvien', 'abcdef', '00000000',
+  '123456',
+  '12345678',
+  'password',
+  'ctump@2026',
+  'admin123',
+  'admin@123',
+  'qwerty',
+  'sinhvien',
+  'benhvien',
+  'abcdef',
+  '00000000',
 ];
 
 export function evaluatePasswordStrength(pwd: string, blockedPassword = ''): PasswordStrengthResult {

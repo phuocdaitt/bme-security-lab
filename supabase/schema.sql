@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS public.lab_settings (
   institution TEXT NOT NULL DEFAULT 'Trường Đại học Y Dược Cần Thơ',
   allowed_domain TEXT NOT NULL DEFAULT 'student.ctump.edu.vn',
   allow_any_email BOOLEAN NOT NULL DEFAULT FALSE,
-  default_password TEXT NOT NULL DEFAULT 'CTUMP@2026',
+  default_password TEXT NOT NULL DEFAULT '123456',
   period_minutes INTEGER NOT NULL DEFAULT 45,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

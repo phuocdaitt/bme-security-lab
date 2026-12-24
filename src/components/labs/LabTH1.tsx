@@ -208,7 +208,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
       {/* Header + 3-Step Sequential Indicator */}
       <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="px-3 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200 text-xs font-bold">
+          <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold">
             TIẾT 1 • THỰC HÀNH 1 (45–50 PHÚT)
           </span>
           <span className="text-xs font-semibold text-slate-500">Chuẩn đầu ra: CĐR 1</span>
@@ -229,7 +229,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
             onClick={() => goToStep(1)}
             className={`text-left p-3 rounded-xl border text-xs transition cursor-pointer ${
               currentStep === 1
-                ? 'bg-teal-600 border-teal-600 text-white shadow-xs'
+                ? 'bg-blue-600 border-blue-600 text-white shadow-xs'
                 : allThreeRolesComplete
                 ? 'bg-emerald-50 border-emerald-200 text-emerald-900 hover:border-emerald-400'
                 : 'bg-slate-50 border-slate-200 text-slate-700'
@@ -239,7 +239,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
               <span>Phần 1: Mô phỏng HIS/EMR</span>
               {allThreeRolesComplete && <CheckCircle2 className="w-4 h-4 shrink-0" />}
             </div>
-            <div className={`text-[11px] mt-0.5 ${currentStep === 1 ? 'text-teal-100' : 'opacity-75'}`}>
+            <div className={`text-[11px] mt-0.5 ${currentStep === 1 ? 'text-blue-100' : 'opacity-75'}`}>
               Kiểm tra 3 vai trò ({completedRolesCount}/3 hoàn tất)
             </div>
           </button>
@@ -250,11 +250,11 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
             onClick={() => allThreeRolesComplete && goToStep(2)}
             className={`text-left p-3 rounded-xl border text-xs transition ${
               currentStep === 2
-                ? 'bg-teal-600 border-teal-600 text-white shadow-xs cursor-pointer'
+                ? 'bg-blue-600 border-blue-600 text-white shadow-xs cursor-pointer'
                 : scenariosPassed
                 ? 'bg-emerald-50 border-emerald-200 text-emerald-900 hover:border-emerald-400 cursor-pointer'
                 : allThreeRolesComplete
-                ? 'bg-white border-teal-300 text-teal-900 hover:bg-teal-50 cursor-pointer'
+                ? 'bg-white border-blue-300 text-blue-900 hover:bg-blue-50 cursor-pointer'
                 : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
             }`}
           >
@@ -266,7 +266,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
               ) : null}
             </div>
-            <div className={`text-[11px] mt-0.5 ${currentStep === 2 ? 'text-teal-100' : 'opacity-75'}`}>
+            <div className={`text-[11px] mt-0.5 ${currentStep === 2 ? 'text-blue-100' : 'opacity-75'}`}>
               {!allThreeRolesComplete
                 ? 'Hoàn tất Phần 1 để mở khóa'
                 : isScenariosSubmitted
@@ -281,9 +281,9 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
             onClick={() => scenariosPassed && goToStep(3)}
             className={`text-left p-3 rounded-xl border text-xs transition ${
               currentStep === 3
-                ? 'bg-teal-600 border-teal-600 text-white shadow-xs cursor-pointer'
+                ? 'bg-blue-600 border-blue-600 text-white shadow-xs cursor-pointer'
                 : scenariosPassed
-                ? 'bg-white border-teal-300 text-teal-900 hover:bg-teal-50 cursor-pointer'
+                ? 'bg-white border-blue-300 text-blue-900 hover:bg-blue-50 cursor-pointer'
                 : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
             }`}
           >
@@ -291,7 +291,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
               <span>Phần 3: Câu hỏi 3.3 &amp; Phiếu TH1</span>
               {!scenariosPassed && <Lock className="w-3.5 h-3.5 shrink-0" />}
             </div>
-            <div className={`text-[11px] mt-0.5 ${currentStep === 3 ? 'text-teal-100' : 'opacity-75'}`}>
+            <div className={`text-[11px] mt-0.5 ${currentStep === 3 ? 'text-blue-100' : 'opacity-75'}`}>
               {scenariosPassed ? 'Đã mở khóa' : 'Đạt ≥ 5/10 câu ở Phần 2 để mở'}
             </div>
           </button>
@@ -303,9 +303,9 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
       ===================================================================== */}
       {currentStep === 1 && (
         <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-          <div className="bg-slate-900 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-[#0b4da2] text-white px-5 py-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <Monitor className="w-5 h-5 text-teal-400 shrink-0" />
+              <Monitor className="w-5 h-5 text-blue-400 shrink-0" />
               <div>
                 <div className="font-bold text-sm">
                   MÔ PHỎNG HỆ THỐNG HIS / EMR &amp; PACS BỆNH VIỆN (DEMO AN TOÀN)
@@ -340,7 +340,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                 onSubmit={handleHisLogin}
                 className="max-w-2xl mx-auto bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4"
               >
-                <div className="flex items-center gap-2 text-teal-800 font-bold text-sm">
+                <div className="flex items-center gap-2 text-blue-800 font-bold text-sm">
                   <UserCheck className="w-5 h-5" />
                   Màn hình Đăng nhập HIS/EMR Demo (HTTPS + Định danh cá nhân)
                 </div>
@@ -383,7 +383,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                           onClick={() => onChange({ ...data, selectedHisRole: rKey })}
                           className={`p-3 rounded-xl border text-left text-xs transition cursor-pointer ${
                             activeRole === rKey
-                              ? 'bg-teal-50 border-teal-500 text-teal-950 ring-1 ring-teal-500'
+                              ? 'bg-blue-50 border-blue-500 text-blue-950 ring-1 ring-blue-500'
                               : p.complete
                               ? 'bg-emerald-50/60 border-emerald-300 text-emerald-900'
                               : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
@@ -404,19 +404,19 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
 
                 <button
                   type="submit"
-                  className="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm transition cursor-pointer"
+                  className="w-full py-2.5 rounded-xl btn-3d-blue font-semibold text-sm transition cursor-pointer"
                 >
                   Đăng nhập phiên HIS/EMR với vai trò "{roleInfo.shortLabel}"
                 </button>
               </form>
             ) : hisLocked ? (
               <div className="bg-slate-900 rounded-2xl p-8 text-center text-white space-y-4">
-                <div className="w-14 h-14 rounded-full bg-teal-500/20 border border-teal-400/40 flex items-center justify-center mx-auto">
-                  <Lock className="w-7 h-7 text-teal-300" />
+                <div className="w-14 h-14 rounded-full bg-blue-500/20 border border-blue-400/40 flex items-center justify-center mx-auto">
+                  <Lock className="w-7 h-7 text-blue-300" />
                 </div>
                 <h3 className="text-lg font-bold">Màn hình đã được khóa an toàn (Windows + L)</h3>
                 <p className="text-xs text-slate-300 max-w-md mx-auto">
-                  Thông tin phiên HIS/EMR của <span className="font-mono text-teal-300">{user.email}</span> đã được ẩn hoàn toàn khi rời khỏi bàn làm việc.
+                  Thông tin phiên HIS/EMR của <span className="font-mono text-blue-300">{user.email}</span> đã được ẩn hoàn toàn khi rời khỏi bàn làm việc.
                 </p>
                 <button
                   type="button"
@@ -424,7 +424,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                     setHisLocked(false);
                     pushLog('🔓 Mở khóa màn hình để tiếp tục phiên làm việc.');
                   }}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-sm font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold cursor-pointer"
                 >
                   <Unlock className="w-4 h-4" />
                   Mở khóa phiên làm việc
@@ -433,12 +433,12 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
             ) : (
               <div className="space-y-4">
                 {/* Active role bar inside HIS demo */}
-                <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-teal-50 border border-teal-200">
+                <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-blue-50 border border-blue-200">
                   <div className="text-xs">
-                    <div className="font-bold text-teal-900">
+                    <div className="font-bold text-blue-900">
                       Đang đăng nhập: <span className="font-mono">{user.email}</span>
                     </div>
-                    <div className="text-teal-700 mt-0.5">
+                    <div className="text-blue-700 mt-0.5">
                       Vai trò hiện tại: <strong>{roleInfo.label}</strong> (Đã kiểm tra{' '}
                       <strong>
                         {roleProgressMap[activeRole].done}/{roleProgressMap[activeRole].total}
@@ -458,7 +458,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                     <button
                       type="button"
                       onClick={handleHisLogout}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl btn-3d-rose text-xs font-bold shadow-xs cursor-pointer"
                     >
                       <LogOut className="w-3.5 h-3.5" />
                       Đăng xuất / Đổi vai trò
@@ -555,7 +555,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
 
             {/* Audit Log Console */}
             <div className="bg-slate-950 text-slate-200 rounded-xl p-3.5 font-mono text-[11px] space-y-1">
-              <div className="text-teal-400 font-bold flex items-center gap-1.5 mb-1">
+              <div className="text-blue-400 font-bold flex items-center gap-1.5 mb-1">
                 <Activity className="w-3.5 h-3.5" />
                 HIS/IoMT Security Audit Log (Nhật ký truy vết theo tài khoản cá nhân)
               </div>
@@ -583,7 +583,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                 <button
                   type="button"
                   onClick={() => goToStep(2)}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold shadow-md shadow-teal-600/20 transition cursor-pointer shrink-0"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl btn-3d-blue text-sm font-bold shadow-md shadow-blue-600/20 transition cursor-pointer shrink-0"
                 >
                   Chuyển sang Bài tập tình huống nhận diện rủi ro
                   <ArrowRight className="w-4 h-4" />
@@ -606,7 +606,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
-                <Shield className="w-5 h-5 text-teal-600" />
+                <Shield className="w-5 h-5 text-blue-600" />
                 Bài tập tình huống nhận diện rủi ro ({totalScenarios} tình huống)
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -629,7 +629,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                       ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                       : 'bg-rose-50 text-rose-800 border-rose-200'
                     : allAnswered
-                    ? 'bg-teal-50 text-teal-800 border-teal-200'
+                    ? 'bg-blue-50 text-blue-800 border-blue-200'
                     : 'bg-amber-50 text-amber-800 border-amber-200'
                 }`}
               >
@@ -647,7 +647,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                 <div
                   key={sc.id}
                   className={`p-4 rounded-2xl border space-y-3 transition ${
-                    chosen ? 'bg-slate-50 border-teal-200' : 'bg-slate-50 border-slate-200'
+                    chosen ? 'bg-slate-50 border-blue-200' : 'bg-slate-50 border-slate-200'
                   }`}
                 >
                   <div>
@@ -660,10 +660,10 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                     {sc.options.map((opt) => {
                       const selected = chosen === opt.id;
                       const styleCls = selected
-                        ? 'bg-teal-50 border-teal-500 text-teal-950 font-medium ring-1 ring-teal-500'
+                        ? 'bg-blue-50 border-blue-500 text-blue-950 font-medium ring-1 ring-blue-500'
                         : isScenariosSubmitted
                         ? 'bg-white/60 border-slate-200 text-slate-500'
-                        : 'bg-white border-slate-200 hover:border-teal-400 text-slate-700';
+                        : 'bg-white border-slate-200 hover:border-blue-400 text-slate-700';
 
                       return (
                         <label
@@ -684,7 +684,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                                 scenarioAnswers: { ...data.scenarioAnswers, [sc.id]: opt.id },
                               });
                             }}
-                            className="mt-0.5 accent-teal-600 disabled:cursor-not-allowed"
+                            className="mt-0.5 accent-blue-600 disabled:cursor-not-allowed"
                           />
                           <span>{opt.label}</span>
                         </label>
@@ -739,7 +739,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                   <button
                     type="button"
                     onClick={handleRetryScenarios}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold shadow-sm transition cursor-pointer"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl btn-3d-rose text-sm font-bold shadow-sm transition cursor-pointer"
                   >
                     <RotateCcw className="w-4 h-4" />
                     Thực hiện lại
@@ -748,7 +748,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                   <button
                     type="button"
                     onClick={() => goToStep(3)}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold shadow-sm transition cursor-pointer"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl btn-3d-blue text-sm font-bold shadow-sm transition cursor-pointer"
                   >
                     Tiếp tục Mục 3.3 &amp; 3.4
                     <ArrowRight className="w-4 h-4" />
@@ -760,7 +760,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="text-xs text-slate-600">
                 {allAnswered ? (
-                  <span className="text-teal-800 font-semibold">
+                  <span className="text-blue-800 font-semibold">
                     Bạn đã chọn đủ {totalScenarios}/{totalScenarios} tình huống. Hãy kiểm tra lại các lựa chọn rồi nhấn nút <strong>Submit</strong> để hoàn tất.
                   </span>
                 ) : (
@@ -776,7 +776,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                   if (!allAnswered) return;
                   onChange({ ...data, scenariosSubmitted: true });
                 }}
-                className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:bg-slate-300 disabled:text-slate-500 text-white text-sm font-bold shadow-sm transition cursor-pointer disabled:cursor-not-allowed shrink-0"
+                className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl btn-3d-blue disabled:opacity-50 text-sm font-bold shadow-sm transition cursor-pointer disabled:cursor-not-allowed shrink-0"
               >
                 <Send className="w-4 h-4" />
                 Submit bài tình huống
@@ -821,7 +821,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                   onChange={(e) =>
                     onChange({ ...data, quizAnswers: { ...data.quizAnswers, q1: e.target.value } })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500 outline-none"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 outline-none"
                 />
               </div>
               <div>
@@ -834,7 +834,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                   onChange={(e) =>
                     onChange({ ...data, quizAnswers: { ...data.quizAnswers, q2: e.target.value } })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500 outline-none"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 outline-none"
                 />
               </div>
               <div>
@@ -847,7 +847,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                   onChange={(e) =>
                     onChange({ ...data, quizAnswers: { ...data.quizAnswers, q3: e.target.value } })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500 outline-none"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 outline-none"
                 />
               </div>
             </div>
@@ -855,7 +855,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
             {/* Phiếu kết quả TH1 (Section 3.4) */}
             <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 space-y-3.5">
               <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-                <FileText className="w-4 h-4 text-teal-600" />
+                <FileText className="w-4 h-4 text-blue-600" />
                 Phiếu Kết quả Thực hành 1 (Mục 3.4 — Bắt buộc hoàn thành)
               </h3>
 
@@ -873,7 +873,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                         worksheet: { ...data.worksheet, personalAccount: e.target.value },
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500 outline-none"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 outline-none"
                   />
                 </div>
                 <div>
@@ -889,7 +889,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                         worksheet: { ...data.worksheet, roleAppropriate: e.target.value },
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500 outline-none"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 outline-none"
                   />
                 </div>
                 <div>
@@ -905,7 +905,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                         worksheet: { ...data.worksheet, lockedOnLeave: e.target.value },
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500 outline-none"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 outline-none"
                   />
                 </div>
               </div>
@@ -923,7 +923,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                       onChange={(e) =>
                         onChange({ ...data, worksheet: { ...data.worksheet, risk1: e.target.value } })
                       }
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500 outline-none"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 outline-none"
                     />
                   </div>
                   <div>
@@ -934,7 +934,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                       onChange={(e) =>
                         onChange({ ...data, worksheet: { ...data.worksheet, risk2: e.target.value } })
                       }
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500 outline-none"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 outline-none"
                     />
                   </div>
                   <div>
@@ -945,7 +945,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                       onChange={(e) =>
                         onChange({ ...data, worksheet: { ...data.worksheet, risk3: e.target.value } })
                       }
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500 outline-none"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 outline-none"
                     />
                   </div>
                 </div>
@@ -964,7 +964,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                       worksheet: { ...data.worksheet, recommendation: e.target.value },
                     })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500 outline-none"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 outline-none"
                 />
               </div>
 
@@ -972,7 +972,7 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                 <button
                   type="button"
                   onClick={onNextTab}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold shadow-sm cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl btn-3d-blue text-sm font-semibold shadow-sm cursor-pointer"
                 >
                   Chuyển sang Tiết 2 (TH2)
                   <ArrowRight className="w-4 h-4" />
