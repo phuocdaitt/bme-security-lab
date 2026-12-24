@@ -21,7 +21,9 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
   onClose,
   onSkipFirstLogin,
 }) => {
-  const [oldPassword, setOldPassword] = useState(forced ? '123456' : '');
+  const [oldPassword, setOldPassword] = useState(
+    forced ? (user.role === 'instructor' ? '12345' : '123456') : ''
+  );
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [fullName, setFullName] = useState(user.fullName || '');

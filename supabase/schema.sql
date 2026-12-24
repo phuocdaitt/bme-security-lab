@@ -12,8 +12,10 @@ CREATE TABLE IF NOT EXISTS public.lab_settings (
   course_title TEXT NOT NULL DEFAULT 'Bài 7: An toàn phần mềm, dữ liệu và an ninh mạng y tế',
   institution TEXT NOT NULL DEFAULT 'Trường Đại học Y Dược Cần Thơ',
   allowed_domain TEXT NOT NULL DEFAULT 'student.ctump.edu.vn',
+  instructor_domain TEXT NOT NULL DEFAULT 'ctump.edu.vn',
   allow_any_email BOOLEAN NOT NULL DEFAULT FALSE,
   default_password TEXT NOT NULL DEFAULT '123456',
+  instructor_default_password TEXT NOT NULL DEFAULT '12345',
   period_minutes INTEGER NOT NULL DEFAULT 45,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -27,7 +29,7 @@ CREATE TABLE IF NOT EXISTS public.lab_users (
   full_name TEXT NOT NULL DEFAULT '',
   student_id TEXT NOT NULL DEFAULT '',
   class_name TEXT NOT NULL DEFAULT '',
-  role TEXT NOT NULL DEFAULT 'student' CHECK (role IN ('student', 'instructor')),
+  role TEXT NOT NULL DEFAULT 'student' CHECK (role IN ('student', 'instructor', 'admin')),
   password_hash TEXT NOT NULL,
   must_change_password BOOLEAN NOT NULL DEFAULT TRUE,
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
@@ -37,18 +39,12 @@ CREATE TABLE IF NOT EXISTS public.lab_users (
 
 ALTER TABLE public.lab_users ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
 
--- Tài khoản Giảng viên mặc định (Email: giangvien@ctump.edu.vn | MK: Admin@CTUMP2026)
+-- Tài khoản mặc định: Admin (admin/Admin), Giảng viên (giangvien@ctump.edu.vn/12345), Sinh viên (sinhvien@student.ctump.edu.vn/123456)
 INSERT INTO public.lab_users (email, full_name, student_id, class_name, role, password_hash, must_change_password, is_active)
-VALUES (
-  'giangvien@ctump.edu.vn',
-  'Giảng viên Phụ trách',
-  'GV001',
-  'Giảng viên',
-  'instructor',
-  crypt('Admin@CTUMP2026', gen_salt('bf', 10)),
-  FALSE,
-  TRUE
-)
+VALUES
+  ('admin', 'Quản trị viên Hệ thống', 'ADMIN', 'Quản trị', 'admin', crypt('Admin', gen_salt('bf', 10)), FALSE, TRUE),
+  ('giangvien@ctump.edu.vn', 'Giảng viên Phụ trách', 'GV001', 'Giảng viên', 'instructor', crypt('12345', gen_salt('bf', 10)), TRUE, TRUE),
+  ('sinhvien@student.ctump.edu.vn', 'Sinh viên Thực tập', 'SV001', 'K48', 'student', crypt('123456', gen_salt('bf', 10)), TRUE, TRUE)
 ON CONFLICT (email) DO NOTHING;
 
 -- 3. Bảng bài làm & tiến độ thực hành
@@ -193,7 +189,8 @@ CREATE OR REPLACE FUNCTION public.lab_login(
   p_email TEXT,
   p_password TEXT,
   p_full_name TEXT DEFAULT '',
-  p_student_id TEXT DEFAULT ''
+  p_student_id TEXT DEFAULT '',
+  p_expected_role TEXT DEFAULT 'student'
 )
 RETURNS JSONB
 LANGUAGE plpgsql
@@ -206,45 +203,85 @@ DECLARE
   v_token UUID;
   v_domain TEXT;
 BEGIN
-  IF v_email = '' OR position('@' IN v_email) = 0 THEN
-    RETURN jsonb_build_object('ok', false, 'error', 'Địa chỉ email không hợp lệ.');
+  IF v_email = '' THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'Vui lòng nhập tài khoản.');
   END IF;
 
   SELECT * INTO v_settings FROM public.lab_settings WHERE id = 1;
   SELECT * INTO v_user FROM public.lab_users WHERE email = v_email;
 
   IF NOT FOUND THEN
+    IF p_expected_role = 'admin' THEN
+      RETURN jsonb_build_object('ok', false, 'error', 'Tài khoản quản trị hoặc mật khẩu không chính xác.');
+    END IF;
+
     v_domain := split_part(v_email, '@', 2);
-    IF NOT v_settings.allow_any_email AND v_domain <> lower(v_settings.allowed_domain) THEN
-      RETURN jsonb_build_object(
-        'ok', false,
-        'error', format('Email chưa có trong danh sách lớp hoặc không thuộc tên miền @%s.', v_settings.allowed_domain)
-      );
-    END IF;
 
-    IF p_password <> v_settings.default_password THEN
-      RETURN jsonb_build_object('ok', false, 'error', 'Mật khẩu không đúng hoặc tài khoản chưa đăng ký.');
-    END IF;
+    IF p_expected_role IN ('instructor', 'admin') THEN
+      IF v_domain <> lower(v_settings.instructor_domain) THEN
+        RETURN jsonb_build_object(
+          'ok', false,
+          'error', format('Email giảng viên chưa có trong danh sách hoặc không thuộc tên miền @%s.', v_settings.instructor_domain)
+        );
+      END IF;
+      IF p_password <> v_settings.instructor_default_password THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'Mật khẩu mặc định giảng viên không đúng.');
+      END IF;
+      INSERT INTO public.lab_users (email, full_name, student_id, class_name, role, password_hash, must_change_password, is_active, last_login_at)
+      VALUES (
+        v_email,
+        COALESCE(NULLIF(trim(p_full_name), ''), split_part(v_email, '@', 1)),
+        'GV_' || upper(split_part(v_email, '@', 1)),
+        'Giảng viên',
+        'instructor',
+        crypt(v_settings.instructor_default_password, gen_salt('bf', 10)),
+        TRUE,
+        TRUE,
+        NOW()
+      )
+      RETURNING * INTO v_user;
+    ELSE
+      IF NOT v_settings.allow_any_email AND v_domain <> lower(v_settings.allowed_domain) THEN
+        RETURN jsonb_build_object(
+          'ok', false,
+          'error', format('Email sinh viên chưa có trong danh sách lớp hoặc không thuộc tên miền @%s.', v_settings.allowed_domain)
+        );
+      END IF;
 
-    INSERT INTO public.lab_users (email, full_name, student_id, role, password_hash, must_change_password, is_active, last_login_at)
-    VALUES (
-      v_email,
-      COALESCE(NULLIF(trim(p_full_name), ''), split_part(v_email, '@', 1)),
-      COALESCE(NULLIF(trim(p_student_id), ''), upper(split_part(v_email, '@', 1))),
-      'student',
-      crypt(v_settings.default_password, gen_salt('bf', 10)),
-      TRUE,
-      TRUE,
-      NOW()
-    )
-    RETURNING * INTO v_user;
+      IF p_password <> v_settings.default_password THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'Mật khẩu không đúng hoặc tài khoản chưa đăng ký.');
+      END IF;
+
+      INSERT INTO public.lab_users (email, full_name, student_id, role, password_hash, must_change_password, is_active, last_login_at)
+      VALUES (
+        v_email,
+        COALESCE(NULLIF(trim(p_full_name), ''), split_part(v_email, '@', 1)),
+        COALESCE(NULLIF(trim(p_student_id), ''), upper(split_part(v_email, '@', 1))),
+        'student',
+        crypt(v_settings.default_password, gen_salt('bf', 10)),
+        TRUE,
+        TRUE,
+        NOW()
+      )
+      RETURNING * INTO v_user;
+    END IF;
   ELSE
+    IF p_expected_role = 'student' AND v_user.role <> 'student' THEN
+      RETURN jsonb_build_object('ok', false, 'error', 'Đây là tài khoản Giảng viên/Admin. Vui lòng chọn đúng tab để đăng nhập.');
+    END IF;
+    IF p_expected_role IN ('instructor', 'admin') AND v_user.role NOT IN ('instructor', 'admin') THEN
+      RETURN jsonb_build_object('ok', false, 'error', 'Tài khoản này thuộc danh sách Sinh viên, không thuộc danh sách Giảng viên.');
+    END IF;
+    IF p_expected_role = 'admin' AND v_user.role <> 'admin' THEN
+      RETURN jsonb_build_object('ok', false, 'error', 'Tài khoản này không có quyền Admin.');
+    END IF;
+
     IF NOT v_user.is_active THEN
-      RETURN jsonb_build_object('ok', false, 'error', 'Tài khoản của bạn đang bị khóa. Vui lòng liên hệ giảng viên.');
+      RETURN jsonb_build_object('ok', false, 'error', 'Tài khoản của bạn đang bị khóa. Vui lòng liên hệ giảng viên/quản trị.');
     END IF;
 
     IF v_user.password_hash <> crypt(p_password, v_user.password_hash) THEN
-      RETURN jsonb_build_object('ok', false, 'error', 'Email hoặc mật khẩu không chính xác.');
+      RETURN jsonb_build_object('ok', false, 'error', 'Tài khoản hoặc mật khẩu không chính xác.');
     END IF;
 
     UPDATE public.lab_users SET last_login_at = NOW() WHERE id = v_user.id;
@@ -424,7 +461,7 @@ DECLARE
   v_students JSONB;
   v_accounts JSONB;
 BEGIN
-  SELECT * INTO v_session FROM public.lab_sessions WHERE token = p_token AND expires_at > NOW() AND role = 'instructor';
+  SELECT * INTO v_session FROM public.lab_sessions WHERE token = p_token AND expires_at > NOW() AND role IN ('instructor', 'admin');
   IF NOT FOUND THEN
     RETURN jsonb_build_object('ok', false, 'error', 'Bạn không có quyền giảng viên.');
   END IF;
@@ -498,7 +535,7 @@ DECLARE
   v_role TEXT := COALESCE(NULLIF(p_payload->>'role', ''), 'student');
   v_pwd TEXT;
 BEGIN
-  SELECT * INTO v_session FROM public.lab_sessions WHERE token = p_token AND expires_at > NOW() AND role = 'instructor';
+  SELECT * INTO v_session FROM public.lab_sessions WHERE token = p_token AND expires_at > NOW() AND role IN ('instructor', 'admin');
   IF NOT FOUND THEN
     RETURN jsonb_build_object('ok', false, 'error', 'Bạn không có quyền giảng viên.');
   END IF;
@@ -576,7 +613,7 @@ DECLARE
   v_email TEXT;
   v_count INTEGER := 0;
 BEGIN
-  SELECT * INTO v_session FROM public.lab_sessions WHERE token = p_token AND expires_at > NOW() AND role = 'instructor';
+  SELECT * INTO v_session FROM public.lab_sessions WHERE token = p_token AND expires_at > NOW() AND role IN ('instructor', 'admin');
   IF NOT FOUND THEN
     RETURN jsonb_build_object('ok', false, 'error', 'Bạn không có quyền giảng viên.');
   END IF;
@@ -625,7 +662,7 @@ DECLARE
   v_settings public.lab_settings%ROWTYPE;
   v_pwd TEXT;
 BEGIN
-  SELECT * INTO v_session FROM public.lab_sessions WHERE token = p_token AND expires_at > NOW() AND role = 'instructor';
+  SELECT * INTO v_session FROM public.lab_sessions WHERE token = p_token AND expires_at > NOW() AND role IN ('instructor', 'admin');
   IF NOT FOUND THEN
     RETURN jsonb_build_object('ok', false, 'error', 'Bạn không có quyền giảng viên.');
   END IF;
@@ -655,7 +692,7 @@ AS $$
 DECLARE
   v_session public.lab_sessions%ROWTYPE;
 BEGIN
-  SELECT * INTO v_session FROM public.lab_sessions WHERE token = p_token AND expires_at > NOW() AND role = 'instructor';
+  SELECT * INTO v_session FROM public.lab_sessions WHERE token = p_token AND expires_at > NOW() AND role IN ('instructor', 'admin');
   IF NOT FOUND THEN
     RETURN jsonb_build_object('ok', false, 'error', 'Bạn không có quyền giảng viên.');
   END IF;
@@ -686,7 +723,7 @@ AS $$
 DECLARE
   v_session public.lab_sessions%ROWTYPE;
 BEGIN
-  SELECT * INTO v_session FROM public.lab_sessions WHERE token = p_token AND expires_at > NOW() AND role = 'instructor';
+  SELECT * INTO v_session FROM public.lab_sessions WHERE token = p_token AND expires_at > NOW() AND role IN ('instructor', 'admin');
   IF NOT FOUND THEN
     RETURN jsonb_build_object('ok', false, 'error', 'Bạn không có quyền giảng viên.');
   END IF;
@@ -706,7 +743,7 @@ $$;
 
 GRANT EXECUTE ON FUNCTION public.lab_get_public_settings() TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.lab_register(TEXT, TEXT, TEXT, TEXT, TEXT) TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.lab_login(TEXT, TEXT, TEXT, TEXT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.lab_login(TEXT, TEXT, TEXT, TEXT, TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.lab_change_password(UUID, TEXT, TEXT, TEXT, TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.lab_get_my_submission(UUID) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.lab_save_my_submission(UUID, JSONB) TO anon, authenticated;

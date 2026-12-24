@@ -87,10 +87,12 @@ export interface PasswordStrengthResult {
 }
 
 const COMMON_WEAK = [
+  '12345',
   '123456',
   '12345678',
   'password',
   'ctump@2026',
+  'admin',
   'admin123',
   'admin@123',
   'qwerty',

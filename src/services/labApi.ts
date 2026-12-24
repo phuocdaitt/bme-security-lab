@@ -15,8 +15,10 @@ import { calculateAutoScores } from '../utils/scoring';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
-const ENV_DEFAULT_PASSWORD = (import.meta.env.VITE_DEFAULT_STUDENT_PASSWORD as string) || '123456';
+const ENV_DEFAULT_STUDENT_PASSWORD = (import.meta.env.VITE_DEFAULT_STUDENT_PASSWORD as string) || '123456';
+const ENV_DEFAULT_INSTRUCTOR_PASSWORD = (import.meta.env.VITE_DEFAULT_INSTRUCTOR_PASSWORD as string) || '12345';
 const ENV_ALLOWED_DOMAIN = (import.meta.env.VITE_ALLOWED_EMAIL_DOMAIN as string) || 'student.ctump.edu.vn';
+const ENV_INSTRUCTOR_DOMAIN = (import.meta.env.VITE_INSTRUCTOR_EMAIL_DOMAIN as string) || 'ctump.edu.vn';
 
 export const IS_CLOUD_MODE = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
@@ -25,8 +27,8 @@ const supabase: SupabaseClient | null = IS_CLOUD_MODE
   : null;
 
 // ===== Local / Lab Mode Storage Keys =====
-const LS_USERS = 'bme_lab_users_v2';
-const LS_SETTINGS = 'bme_lab_settings_v2';
+const LS_USERS = 'bme_lab_users_v3';
+const LS_SETTINGS = 'bme_lab_settings_v3';
 const LS_SUBMISSIONS = 'bme_lab_submissions_v1';
 const LS_SESSION = 'bme_lab_session_v1';
 
@@ -45,8 +47,10 @@ const DEFAULT_SETTINGS: LabSettings = {
   courseTitle: 'Bài 7: An toàn phần mềm, dữ liệu và an ninh mạng y tế',
   institution: 'Trường Đại học Y Dược Cần Thơ',
   allowedDomain: ENV_ALLOWED_DOMAIN,
+  instructorDomain: ENV_INSTRUCTOR_DOMAIN,
   allowAnyEmail: false,
-  defaultPassword: ENV_DEFAULT_PASSWORD,
+  defaultPassword: ENV_DEFAULT_STUDENT_PASSWORD,
+  instructorDefaultPassword: ENV_DEFAULT_INSTRUCTOR_PASSWORD,
   periodMinutes: 45,
 };
 
@@ -55,16 +59,17 @@ async function ensureLocalSeed(): Promise<void> {
     localStorage.setItem(LS_SETTINGS, JSON.stringify(DEFAULT_SETTINGS));
   }
   if (!localStorage.getItem(LS_USERS)) {
-    const adminHash = await hashPassword('Admin@CTUMP2026', generateSalt());
-    const studentDefHash = await hashPassword(ENV_DEFAULT_PASSWORD, generateSalt());
+    const adminHash = await hashPassword('Admin', generateSalt());
+    const instructorHash = await hashPassword(ENV_DEFAULT_INSTRUCTOR_PASSWORD, generateSalt());
+    const studentHash = await hashPassword(ENV_DEFAULT_STUDENT_PASSWORD, generateSalt());
     const now = new Date().toISOString();
     const seedUsers: LocalStoredUser[] = [
       {
-        email: 'giangvien@ctump.edu.vn',
-        fullName: 'Giảng viên Phụ trách',
-        studentId: 'GV001',
-        className: 'Giảng viên',
-        role: 'instructor',
+        email: 'admin',
+        fullName: 'Quản trị viên Hệ thống',
+        studentId: 'ADMIN',
+        className: 'Quản trị',
+        role: 'admin',
         mustChangePassword: false,
         isActive: true,
         passwordHash: adminHash,
@@ -72,38 +77,26 @@ async function ensureLocalSeed(): Promise<void> {
         createdAt: now,
       },
       {
-        email: 'sv001@student.ctump.edu.vn',
-        fullName: 'Nguyễn Minh Khoa',
-        studentId: '2253010001',
-        className: 'K48',
-        role: 'student',
+        email: 'giangvien@ctump.edu.vn',
+        fullName: 'Giảng viên Phụ trách',
+        studentId: 'GV001',
+        className: 'Giảng viên',
+        role: 'instructor',
         mustChangePassword: true,
         isActive: true,
-        passwordHash: studentDefHash,
+        passwordHash: instructorHash,
         lastLoginAt: null,
         createdAt: now,
       },
       {
-        email: 'sv002@student.ctump.edu.vn',
-        fullName: 'Trần Ngọc Thảo',
-        studentId: '2253010002',
+        email: 'sinhvien@student.ctump.edu.vn',
+        fullName: 'Sinh viên Thực tập',
+        studentId: 'SV001',
         className: 'K48',
         role: 'student',
         mustChangePassword: true,
         isActive: true,
-        passwordHash: studentDefHash,
-        lastLoginAt: null,
-        createdAt: now,
-      },
-      {
-        email: 'sv003@student.ctump.edu.vn',
-        fullName: 'Lê Hoàng Nam',
-        studentId: '2253010003',
-        className: 'K48',
-        role: 'student',
-        mustChangePassword: true,
-        isActive: true,
-        passwordHash: studentDefHash,
+        passwordHash: studentHash,
         lastLoginAt: null,
         createdAt: now,
       },
@@ -248,6 +241,7 @@ export async function getPublicSettings(): Promise<LabSettings> {
     courseTitle: s.courseTitle,
     institution: s.institution,
     allowedDomain: s.allowedDomain,
+    instructorDomain: s.instructorDomain || ENV_INSTRUCTOR_DOMAIN,
     allowAnyEmail: s.allowAnyEmail,
     periodMinutes: s.periodMinutes,
   };
@@ -293,7 +287,7 @@ export async function registerAccount(
   if (!settings.allowAnyEmail && domain !== settings.allowedDomain.toLowerCase()) {
     return {
       ok: false,
-      error: `Vui lòng sử dụng email thuộc tên miền @${settings.allowedDomain} để đăng ký.`,
+      error: `Vui lòng sử dụng email sinh viên thuộc tên miền @${settings.allowedDomain}.`,
     };
   }
   if (users.some((u) => u.email === email)) {
@@ -338,10 +332,14 @@ export async function login(
   emailInput: string,
   password: string,
   fullName = '',
-  studentId = ''
+  studentId = '',
+  expectedRole: UserRole = 'student'
 ): Promise<{ ok: boolean; error?: string; token?: string; user?: UserProfile }> {
   const email = emailInput.trim().toLowerCase();
-  if (!email || !email.includes('@')) {
+  if (!email) {
+    return { ok: false, error: 'Vui lòng nhập thông tin tài khoản.' };
+  }
+  if (expectedRole !== 'admin' && email !== 'admin' && !email.includes('@')) {
     return { ok: false, error: 'Vui lòng nhập địa chỉ email hợp lệ.' };
   }
 
@@ -351,6 +349,7 @@ export async function login(
       p_password: password,
       p_full_name: fullName,
       p_student_id: studentId,
+      p_expected_role: expectedRole,
     });
     if (error) {
       return { ok: false, error: `Lỗi kết nối Supabase: ${error.message}` };
@@ -368,42 +367,100 @@ export async function login(
   let user = users.find((u) => u.email === email);
 
   if (!user) {
+    // Admin must exist in seeded/managed accounts
+    if (expectedRole === 'admin') {
+      return { ok: false, error: 'Tài khoản quản trị hoặc mật khẩu không chính xác.' };
+    }
+
     const domain = email.split('@')[1] || '';
-    if (!settings.allowAnyEmail && domain !== settings.allowedDomain.toLowerCase()) {
-      return {
-        ok: false,
-        error: `Email chưa có trong danh sách lớp hoặc không thuộc tên miền @${settings.allowedDomain}.`,
+
+    // Separate instructor login domain check (NEVER checks @student.ctump.edu.vn!)
+    if (expectedRole === 'instructor') {
+      const instDomain = (settings.instructorDomain || ENV_INSTRUCTOR_DOMAIN).toLowerCase();
+      if (domain !== instDomain) {
+        return {
+          ok: false,
+          error: `Email giảng viên chưa có trong danh sách giảng viên hoặc không thuộc tên miền @${instDomain}.`,
+        };
+      }
+      const instDefPwd = settings.instructorDefaultPassword || ENV_DEFAULT_INSTRUCTOR_PASSWORD;
+      if (password !== instDefPwd) {
+        return {
+          ok: false,
+          error: 'Email giảng viên chưa có trong danh sách hoặc mật khẩu mặc định không đúng.',
+        };
+      }
+      const now = new Date().toISOString();
+      const newInst: LocalStoredUser = {
+        email,
+        fullName: fullName.trim() || email.split('@')[0],
+        studentId: `GV_${email.split('@')[0].toUpperCase()}`,
+        className: 'Giảng viên',
+        role: 'instructor',
+        mustChangePassword: true,
+        isActive: true,
+        passwordHash: await hashPassword(password, generateSalt()),
+        lastLoginAt: now,
+        createdAt: now,
       };
-    }
-    if (password !== (settings.defaultPassword || ENV_DEFAULT_PASSWORD)) {
-      return {
-        ok: false,
-        error: 'Mật khẩu không đúng hoặc tài khoản chưa đăng ký.',
+      users.push(newInst);
+      saveLocalUsers(users);
+      user = newInst;
+    } else {
+      // Student login domain check
+      if (!settings.allowAnyEmail && domain !== settings.allowedDomain.toLowerCase()) {
+        return {
+          ok: false,
+          error: `Email sinh viên chưa có trong danh sách lớp hoặc không thuộc tên miền @${settings.allowedDomain}.`,
+        };
+      }
+      if (password !== (settings.defaultPassword || ENV_DEFAULT_STUDENT_PASSWORD)) {
+        return {
+          ok: false,
+          error: 'Mật khẩu không đúng hoặc tài khoản sinh viên chưa đăng ký.',
+        };
+      }
+      const now = new Date().toISOString();
+      const newStudent: LocalStoredUser = {
+        email,
+        fullName: fullName.trim() || email.split('@')[0],
+        studentId: studentId.trim() || email.split('@')[0].toUpperCase(),
+        className: '',
+        role: 'student',
+        mustChangePassword: true,
+        isActive: true,
+        passwordHash: await hashPassword(password, generateSalt()),
+        lastLoginAt: now,
+        createdAt: now,
       };
+      users.push(newStudent);
+      saveLocalUsers(users);
+      user = newStudent;
     }
-    const now = new Date().toISOString();
-    const newUser: LocalStoredUser = {
-      email,
-      fullName: fullName.trim() || email.split('@')[0],
-      studentId: studentId.trim() || email.split('@')[0].toUpperCase(),
-      className: '',
-      role: 'student',
-      mustChangePassword: true,
-      isActive: true,
-      passwordHash: await hashPassword(password, generateSalt()),
-      lastLoginAt: now,
-      createdAt: now,
-    };
-    users.push(newUser);
-    saveLocalUsers(users);
-    user = newUser;
   } else {
+    // Enforce matching role portal (prevent instructor logging in as student & vice versa)
+    if (expectedRole === 'student' && user.role !== 'student') {
+      return {
+        ok: false,
+        error: 'Đây là tài khoản Giảng viên/Admin. Vui lòng chọn đúng tab Giảng viên hoặc Admin để đăng nhập.',
+      };
+    }
+    if (expectedRole === 'instructor' && user.role !== 'instructor' && user.role !== 'admin') {
+      return {
+        ok: false,
+        error: 'Tài khoản này thuộc danh sách Sinh viên, không thuộc danh sách Giảng viên.',
+      };
+    }
+    if (expectedRole === 'admin' && user.role !== 'admin') {
+      return { ok: false, error: 'Tài khoản này không có quyền Quản trị (Admin).' };
+    }
+
     if (!user.isActive) {
-      return { ok: false, error: 'Tài khoản của bạn đang bị khóa. Vui lòng liên hệ giảng viên.' };
+      return { ok: false, error: 'Tài khoản của bạn đang bị khóa. Vui lòng liên hệ giảng viên/quản trị.' };
     }
     const valid = await verifyPassword(password, user.passwordHash);
     if (!valid) {
-      return { ok: false, error: 'Email hoặc mật khẩu không chính xác.' };
+      return { ok: false, error: 'Tài khoản hoặc mật khẩu không chính xác.' };
     }
     user.lastLoginAt = new Date().toISOString();
     saveLocalUsers(users);
@@ -523,7 +580,7 @@ export async function saveMySubmission(
   return { ok: true };
 }
 
-// ===== Instructor APIs =====
+// ===== Instructor & Admin APIs =====
 export async function getInstructorDashboard(
   token: string
 ): Promise<{
@@ -553,6 +610,7 @@ export async function getInstructorDashboard(
   const allUsers = getLocalUsers();
   const subs = getLocalSubmissions();
 
+  // Strictly ONLY role === 'student' in student roster / attendance / gradebook
   const students: StudentRecord[] = allUsers
     .filter((u) => u.role === 'student')
     .sort((a, b) => a.email.localeCompare(b.email))
@@ -568,7 +626,7 @@ export async function getInstructorDashboard(
     }));
 
   const accounts: ManagedAccount[] = allUsers
-    .sort((a, b) => (a.role === b.role ? a.email.localeCompare(b.email) : a.role === 'instructor' ? -1 : 1))
+    .sort((a, b) => a.email.localeCompare(b.email))
     .map((u) => ({
       email: u.email,
       fullName: u.fullName,
@@ -597,7 +655,10 @@ export async function createAccountByInstructor(
   }
 ): Promise<{ ok: boolean; error?: string }> {
   const email = payload.email.trim().toLowerCase();
-  if (!email || !email.includes('@')) return { ok: false, error: 'Địa chỉ email không hợp lệ.' };
+  if (!email) return { ok: false, error: 'Tài khoản / Email không hợp lệ.' };
+  if (payload.role !== 'admin' && !email.includes('@')) {
+    return { ok: false, error: 'Địa chỉ email không hợp lệ.' };
+  }
 
   if (IS_CLOUD_MODE && supabase) {
     const { data, error } = await supabase.rpc('lab_instructor_manage_account', {
@@ -614,9 +675,16 @@ export async function createAccountByInstructor(
   const settings = getLocalSettings();
   const users = getLocalUsers();
   if (users.some((u) => u.email === email)) {
-    return { ok: false, error: 'Email này đã tồn tại trong hệ thống.' };
+    return { ok: false, error: 'Tài khoản/Email này đã tồn tại trong hệ thống.' };
   }
-  const pwd = payload.password?.trim() || settings.defaultPassword || ENV_DEFAULT_PASSWORD;
+  const fallbackPwd =
+    payload.role === 'instructor'
+      ? settings.instructorDefaultPassword || ENV_DEFAULT_INSTRUCTOR_PASSWORD
+      : payload.role === 'admin'
+      ? 'Admin'
+      : settings.defaultPassword || ENV_DEFAULT_STUDENT_PASSWORD;
+  const pwd = payload.password?.trim() || fallbackPwd;
+
   users.push({
     email,
     fullName: payload.fullName.trim() || email.split('@')[0],
@@ -695,7 +763,7 @@ export async function deleteAccountByInstructor(
 
   const session = getSavedSession();
   if (session?.user.email === email) {
-    return { ok: false, error: 'Không thể tự xóa tài khoản giảng viên đang đăng nhập.' };
+    return { ok: false, error: 'Không thể tự xóa tài khoản đang đăng nhập.' };
   }
 
   const users = getLocalUsers().filter((u) => u.email !== email);
@@ -723,7 +791,7 @@ export async function importStudentsRoster(
   await ensureLocalSeed();
   const settings = getLocalSettings();
   const users = getLocalUsers();
-  const defPass = settings.defaultPassword || ENV_DEFAULT_PASSWORD;
+  const defPass = settings.defaultPassword || ENV_DEFAULT_STUDENT_PASSWORD;
   const now = new Date().toISOString();
   let imported = 0;
 
@@ -732,9 +800,11 @@ export async function importStudentsRoster(
     if (!email || !email.includes('@')) continue;
     const existing = users.find((u) => u.email === email);
     if (existing) {
-      existing.fullName = row.fullName;
-      existing.studentId = row.studentId;
-      existing.className = row.className;
+      if (existing.role === 'student') {
+        existing.fullName = row.fullName;
+        existing.studentId = row.studentId;
+        existing.className = row.className;
+      }
     } else {
       users.push({
         email,
@@ -775,9 +845,15 @@ export async function resetStudentPassword(
   const users = getLocalUsers();
   const target = users.find((u) => u.email === studentEmail.toLowerCase());
   if (!target) return { ok: false, error: 'Không tìm thấy tài khoản.' };
-  const pwd = customPassword?.trim() || settings.defaultPassword || ENV_DEFAULT_PASSWORD;
+  const fallback =
+    target.role === 'instructor'
+      ? settings.instructorDefaultPassword || ENV_DEFAULT_INSTRUCTOR_PASSWORD
+      : target.role === 'admin'
+      ? 'Admin'
+      : settings.defaultPassword || ENV_DEFAULT_STUDENT_PASSWORD;
+  const pwd = customPassword?.trim() || fallback;
   target.passwordHash = await hashPassword(pwd, generateSalt());
-  target.mustChangePassword = true;
+  target.mustChangePassword = target.role !== 'admin';
   saveLocalUsers(users);
   return { ok: true };
 }
@@ -816,7 +892,9 @@ export async function updateLabSettings(
   allowedDomain: string,
   allowAnyEmail: boolean,
   defaultPassword: string,
-  periodMinutes: number
+  periodMinutes: number,
+  instructorDomain = ENV_INSTRUCTOR_DOMAIN,
+  instructorDefaultPassword = ENV_DEFAULT_INSTRUCTOR_PASSWORD
 ): Promise<{ ok: boolean; error?: string }> {
   if (IS_CLOUD_MODE && supabase) {
     const { data, error } = await supabase.rpc('lab_instructor_update_settings', {
@@ -837,8 +915,10 @@ export async function updateLabSettings(
     JSON.stringify({
       ...cur,
       allowedDomain: allowedDomain.trim().toLowerCase(),
+      instructorDomain: instructorDomain.trim().toLowerCase(),
       allowAnyEmail,
       defaultPassword,
+      instructorDefaultPassword,
       periodMinutes: Math.max(30, Math.min(60, periodMinutes)),
     })
   );

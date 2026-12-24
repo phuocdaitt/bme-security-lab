@@ -1,4 +1,4 @@
-export type UserRole = 'student' | 'instructor';
+export type UserRole = 'student' | 'instructor' | 'admin';
 
 export interface UserProfile {
   email: string;
@@ -20,8 +20,10 @@ export interface LabSettings {
   courseTitle: string;
   institution: string;
   allowedDomain: string;
+  instructorDomain?: string;
   allowAnyEmail: boolean;
   defaultPassword?: string;
+  instructorDefaultPassword?: string;
   periodMinutes: number;
 }
 

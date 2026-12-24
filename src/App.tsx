@@ -214,13 +214,13 @@ export function App() {
                 isScrolled ? 'w-7 h-7' : 'w-8 h-8 sm:w-9 sm:h-9'
               }`}
             />
-            {user.role === 'instructor' ? (
+            {user.role === 'instructor' || user.role === 'admin' ? (
               <div className="hidden sm:block leading-tight">
                 <div className="text-[10px] font-extrabold uppercase text-blue-700">
                   Trường ĐH Y Dược Cần Thơ
                 </div>
                 <div className="text-xs font-extrabold text-slate-900">
-                  Quản trị Thực hành Bài 7
+                  {user.role === 'admin' ? 'Quản trị Hệ thống (Admin)' : 'Quản trị Thực hành Bài 7'}
                 </div>
               </div>
             ) : (
@@ -332,7 +332,11 @@ export function App() {
             <div className="hidden xl:block text-right pl-1.5 border-l border-blue-100 max-w-[140px]">
               <div className="text-[11px] font-bold text-slate-900 truncate">{user.fullName}</div>
               <div className="text-[9.5px] font-mono text-slate-500 truncate">
-                {user.role === 'instructor' ? 'GIẢNG VIÊN' : user.studentId}
+                {user.role === 'admin'
+                  ? 'ADMIN'
+                  : user.role === 'instructor'
+                  ? 'GIẢNG VIÊN'
+                  : user.studentId}
               </div>
             </div>
 
@@ -413,7 +417,7 @@ export function App() {
 
       {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-5">
-        {user.role === 'instructor' ? (
+        {user.role === 'instructor' || user.role === 'admin' ? (
           <InstructorDashboard
             token={token}
             currentUserEmail={user.email}

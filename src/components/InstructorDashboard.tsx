@@ -72,7 +72,7 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
 
   // Account management filters & modals
   const [accSearch, setAccSearch] = useState('');
-  const [accRoleFilter, setAccRoleFilter] = useState<'all' | 'student' | 'instructor'>('all');
+  const [accListTab, setAccListTab] = useState<'student' | 'staff'>('student');
   const [accStateFilter, setAccStateFilter] = useState<'all' | 'active' | 'locked'>('all');
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingAccount, setEditingAccount] = useState<ManagedAccount | null>(null);
@@ -109,8 +109,10 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
 
   // Settings form
   const [allowedDomain, setAllowedDomain] = useState('student.ctump.edu.vn');
+  const [instructorDomain, setInstructorDomain] = useState('ctump.edu.vn');
   const [allowAnyEmail, setAllowAnyEmail] = useState(false);
   const [defaultPassword, setDefaultPassword] = useState('123456');
+  const [instructorDefaultPassword, setInstructorDefaultPassword] = useState('12345');
   const [periodMinutes, setPeriodMinutes] = useState(45);
 
   // Instructor pre-lab checklist
@@ -130,8 +132,10 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
       if (res.settings) {
         setSettings(res.settings);
         setAllowedDomain(res.settings.allowedDomain);
+        setInstructorDomain(res.settings.instructorDomain || 'ctump.edu.vn');
         setAllowAnyEmail(res.settings.allowAnyEmail);
         setDefaultPassword(res.settings.defaultPassword || '123456');
+        setInstructorDefaultPassword(res.settings.instructorDefaultPassword || '12345');
         setPeriodMinutes(res.settings.periodMinutes || 45);
       }
     }
@@ -228,19 +232,21 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
     return true;
   });
 
-  const filteredAccounts = accounts.filter((a) => {
+  const studentAccounts = accounts.filter((a) => a.role === 'student');
+  const staffAccounts = accounts.filter((a) => a.role === 'instructor' || a.role === 'admin');
+
+  const filteredAccounts = (accListTab === 'student' ? studentAccounts : staffAccounts).filter((a) => {
     const matchText =
       !accSearch.trim() ||
       a.email.toLowerCase().includes(accSearch.toLowerCase()) ||
       a.fullName.toLowerCase().includes(accSearch.toLowerCase()) ||
       a.studentId.toLowerCase().includes(accSearch.toLowerCase()) ||
       a.className.toLowerCase().includes(accSearch.toLowerCase());
-    const matchRole = accRoleFilter === 'all' || a.role === accRoleFilter;
     const matchState =
       accStateFilter === 'all' ||
       (accStateFilter === 'active' && a.isActive) ||
       (accStateFilter === 'locked' && !a.isActive);
-    return matchText && matchRole && matchState;
+    return matchText && matchState;
   });
 
   // ===== Export Attendance CSV =====
@@ -530,15 +536,25 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await updateLabSettings(token, allowedDomain, allowAnyEmail, defaultPassword, periodMinutes);
+    const res = await updateLabSettings(
+      token,
+      allowedDomain,
+      allowAnyEmail,
+      defaultPassword,
+      periodMinutes,
+      instructorDomain,
+      instructorDefaultPassword
+    );
     if (res.ok) {
       showToast('Đã lưu cấu hình lớp học thành công!');
       if (settings) {
         onSettingsUpdated({
           ...settings,
           allowedDomain,
+          instructorDomain,
           allowAnyEmail,
           defaultPassword,
+          instructorDefaultPassword,
           periodMinutes,
         });
       }
@@ -986,13 +1002,13 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
         </div>
       )}
 
-      {/* TAB 3: Full Account Management */}
+      {/* TAB 3: Full Account Management — Strictly Separated Student List vs Instructor/Admin List */}
       {tab === 'accounts' && (
         <div className="no-print bg-white rounded-2xl border border-blue-100 p-5 space-y-4 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="font-extrabold text-slate-900 text-base flex items-center gap-2">
               <UserCog className="w-5 h-5 text-blue-600" />
-              Quản lý Tài khoản (Sinh viên &amp; Giảng viên)
+              Quản lý Tài khoản (Tách riêng Danh sách Sinh viên &amp; Giảng viên)
             </h3>
             <div className="flex flex-wrap gap-2">
               <button
@@ -1005,13 +1021,42 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => setShowCreateModal(true)}
+                onClick={() => {
+                  setNewAccRole(accListTab === 'staff' ? 'instructor' : 'student');
+                  setShowCreateModal(true);
+                }}
                 className="btn-3d-blue inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
               >
                 <UserPlus className="w-4 h-4" />
-                Tạo tài khoản mới
+                {accListTab === 'staff' ? 'Thêm Giảng viên / Admin' : 'Thêm Sinh viên'}
               </button>
             </div>
+          </div>
+
+          {/* Dedicated Sub-Tabs: Student List vs Instructor & Admin List */}
+          <div className="flex flex-wrap gap-2 p-1.5 bg-blue-50/70 rounded-2xl border border-blue-100 w-fit">
+            <button
+              type="button"
+              onClick={() => setAccListTab('student')}
+              className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition ${
+                accListTab === 'student'
+                  ? 'btn-3d-blue'
+                  : 'text-slate-600 hover:text-blue-800'
+              }`}
+            >
+              Danh sách Sinh viên ({studentAccounts.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setAccListTab('staff')}
+              className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition ${
+                accListTab === 'staff'
+                  ? 'btn-3d-blue'
+                  : 'text-slate-600 hover:text-blue-800'
+              }`}
+            >
+              Danh sách Giảng viên &amp; Admin ({staffAccounts.length})
+            </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -1021,19 +1066,14 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
                 type="text"
                 value={accSearch}
                 onChange={(e) => setAccSearch(e.target.value)}
-                placeholder="Tìm email, họ tên, MSSV hoặc lớp..."
+                placeholder={
+                  accListTab === 'student'
+                    ? 'Tìm email sinh viên, họ tên, MSSV hoặc lớp...'
+                    : 'Tìm email giảng viên, tài khoản admin hoặc họ tên...'
+                }
                 className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
-            <select
-              value={accRoleFilter}
-              onChange={(e) => setAccRoleFilter(e.target.value as typeof accRoleFilter)}
-              className="px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none"
-            >
-              <option value="all">Mọi vai trò</option>
-              <option value="student">Sinh viên</option>
-              <option value="instructor">Giảng viên</option>
-            </select>
             <select
               value={accStateFilter}
               onChange={(e) => setAccStateFilter(e.target.value as typeof accStateFilter)}
@@ -1077,10 +1117,18 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
                       <td className="p-3 text-center">
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            acc.role === 'instructor' ? 'bg-blue-100 text-blue-800' : 'bg-sky-100 text-sky-800'
+                            acc.role === 'admin'
+                              ? 'bg-slate-900 text-white'
+                              : acc.role === 'instructor'
+                              ? 'bg-blue-100 text-blue-800'
+                              : 'bg-sky-100 text-sky-800'
                           }`}
                         >
-                          {acc.role === 'instructor' ? 'Giảng viên' : 'Sinh viên'}
+                          {acc.role === 'admin'
+                            ? 'Admin'
+                            : acc.role === 'instructor'
+                            ? 'Giảng viên'
+                            : 'Sinh viên'}
                         </span>
                       </td>
                       <td className="p-3 text-center">
@@ -1205,16 +1253,29 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
             <Settings className="w-5 h-5 text-blue-600" />
             Cấu hình Lớp học &amp; Mật khẩu mặc định
           </h3>
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              Tên miền email cho phép đăng ký / đăng nhập
-            </label>
-            <input
-              type="text"
-              value={allowedDomain}
-              onChange={(e) => setAllowedDomain(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono outline-none focus:ring-2 focus:ring-blue-500"
-            />
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Tên miền email Sinh viên
+              </label>
+              <input
+                type="text"
+                value={allowedDomain}
+                onChange={(e) => setAllowedDomain(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Tên miền email Giảng viên
+              </label>
+              <input
+                type="text"
+                value={instructorDomain}
+                onChange={(e) => setInstructorDomain(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
           </div>
           <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
             <input
@@ -1223,18 +1284,30 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
               onChange={(e) => setAllowAnyEmail(e.target.checked)}
               className="w-4 h-4 accent-blue-600"
             />
-            <span>Cho phép mọi email hợp lệ đăng ký / đăng nhập</span>
+            <span>Cho phép mọi email hợp lệ đăng ký / đăng nhập sinh viên</span>
           </label>
-          <div className="grid sm:grid-cols-2 gap-4">
+          <div className="grid sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Mật khẩu mặc định sinh viên
+                MK mặc định Sinh viên
               </label>
               <input
                 type="text"
                 required
                 value={defaultPassword}
                 onChange={(e) => setDefaultPassword(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                MK mặc định Giảng viên
+              </label>
+              <input
+                type="text"
+                required
+                value={instructorDefaultPassword}
+                onChange={(e) => setInstructorDefaultPassword(e.target.value)}
                 className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
@@ -1318,9 +1391,11 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
             </div>
             <form onSubmit={handleCreateAccount} className="p-5 space-y-3 text-xs">
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Địa chỉ Email *</label>
+                <label className="block font-bold text-slate-700 mb-1">
+                  {newAccRole === 'admin' ? 'Tên tài khoản Admin *' : 'Địa chỉ Email *'}
+                </label>
                 <input
-                  type="email"
+                  type={newAccRole === 'admin' ? 'text' : 'email'}
                   required
                   value={newAccEmail}
                   onChange={(e) => setNewAccEmail(e.target.value)}
@@ -1367,6 +1442,7 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
                   >
                     <option value="student">Sinh viên</option>
                     <option value="instructor">Giảng viên</option>
+                    <option value="admin">Admin</option>
                   </select>
                 </div>
               </div>
@@ -1460,6 +1536,7 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
                   >
                     <option value="student">Sinh viên</option>
                     <option value="instructor">Giảng viên</option>
+                    <option value="admin">Admin</option>
                   </select>
                 </div>
               )}
