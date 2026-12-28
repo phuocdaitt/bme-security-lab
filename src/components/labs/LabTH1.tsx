@@ -745,14 +745,26 @@ export const LabTH1: React.FC<LabTH1Props> = ({ user, data, onChange, onNextTab 
                     Thực hiện lại
                   </button>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => goToStep(3)}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl btn-3d-blue text-sm font-bold shadow-sm transition cursor-pointer"
-                  >
-                    Tiếp tục Mục 3.3 &amp; 3.4
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {correctCount < totalScenarios && (
+                      <button
+                        type="button"
+                        onClick={handleRetryScenarios}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl btn-3d-white text-xs font-bold cursor-pointer"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        Làm lại để cải thiện
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => goToStep(3)}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl btn-3d-blue text-sm font-bold shadow-sm transition cursor-pointer"
+                    >
+                      Tiếp tục Mục 3.3 &amp; 3.4
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
                 )}
               </div>
             </div>

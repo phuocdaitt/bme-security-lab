@@ -93,10 +93,20 @@ export const LabTH5: React.FC<LabTH5Props> = ({
           </button>
         </div>
 
-        <div className="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 text-xs sm:text-sm text-indigo-950 leading-relaxed">
-          <strong>Bối cảnh:</strong> Một nhóm sinh viên chuẩn bị báo cáo học tập về bệnh <em>đái tháo đường</em>. Nhóm nhận được bảng dữ liệu bệnh nhân (kèm ảnh xét nghiệm/DICOM chưa xóa thẻ thông tin) qua một <strong>tài khoản email cá nhân</strong>; một thành viên đề nghị <strong>tải dữ liệu lên công cụ AI miễn phí</strong> để phân tích nhanh. Cùng lúc, một email khác yêu cầu <strong>đăng nhập lại vào hệ thống HIS qua liên kết rút gọn</strong>.
-          <div className="mt-1.5 text-indigo-800 font-medium">
-            → Yêu cầu: Xác định tối thiểu 5 nguy cơ, sắp xếp mức ưu tiên (Cao / Trung bình / Thấp), đề xuất cách xử lý an toàn và phương án thay thế không dùng dữ liệu người bệnh thật.
+        <div className="p-4 rounded-xl bg-blue-50/70 border border-blue-200 text-xs sm:text-sm text-blue-950 leading-relaxed space-y-3">
+          <div>
+            <strong>Bối cảnh:</strong> Một nhóm sinh viên chuẩn bị báo cáo học tập về bệnh <em>đái tháo đường</em>. Nhóm nhận được bảng dữ liệu bệnh nhân (kèm ảnh xét nghiệm/DICOM chưa xóa thẻ thông tin) qua một <strong>tài khoản email cá nhân</strong>; một thành viên đề nghị <strong>tải dữ liệu lên công cụ AI miễn phí</strong> để phân tích nhanh. Cùng lúc, một email khác yêu cầu <strong>đăng nhập lại vào hệ thống HIS qua liên kết rút gọn</strong>.
+            <div className="mt-1.5 text-blue-800 font-medium">
+              → Yêu cầu: Quan sát hình minh họa bảng dữ liệu &amp; thông số chi tiết bên dưới để xác định tối thiểu 5 nguy cơ, sắp xếp mức ưu tiên (Cao / Trung bình / Thấp), đề xuất cách xử lý an toàn và phương án thay thế không dùng dữ liệu người bệnh thật.
+            </div>
+          </div>
+
+          <div className="rounded-xl overflow-hidden border border-blue-200 bg-white shadow-xs">
+            <img
+              src="/th5-case-evidence.svg"
+              alt="Hình minh họa bảng dữ liệu bệnh nhân đái tháo đường, đề xuất tải lên AI miễn phí và email giả mạo HIS"
+              className="w-full h-auto block"
+            />
           </div>
         </div>
 
@@ -193,12 +203,10 @@ export const LabTH5: React.FC<LabTH5Props> = ({
                     {q.options.map((opt) => (
                       <label
                         key={opt.id}
-                        className={`flex items-start gap-2 p-2 rounded-lg border text-xs cursor-pointer ${
+                        className={`flex items-start gap-2 p-2.5 rounded-lg border text-xs cursor-pointer transition ${
                           ans === opt.id
-                            ? opt.id === q.correct
-                              ? 'bg-emerald-50 border-emerald-400 text-emerald-950'
-                              : 'bg-rose-50 border-rose-400 text-rose-950'
-                            : 'bg-white border-slate-200 text-slate-700'
+                            ? 'bg-blue-50 border-blue-500 text-blue-950 font-medium ring-1 ring-blue-500/40'
+                            : 'bg-white border-slate-200 hover:border-blue-300 text-slate-700'
                         }`}
                       >
                         <input

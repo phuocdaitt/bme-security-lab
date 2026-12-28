@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 520" width="1120" height="520" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eff6ff"/>
+      <stop offset="100%" stop-color="#f8fafc"/>
+    </linearGradient>
+    <linearGradient id="hdrBlue" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0b4da2"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+    <filter id="cardShadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <!-- Canvas background -->
+  <rect width="1120" height="520" rx="18" fill="url(#bgGrad)" stroke="#bfdbfe" stroke-width="2"/>
+
+  <!-- Top Caption Bar -->
+  <rect x="0" y="0" width="1120" height="48" rx="18" fill="url(#hdrBlue)"/>
+  <rect x="0" y="28" width="1120" height="20" fill="url(#hdrBlue)"/>
+  <text x="24" y="30" fill="#ffffff" font-size="15" font-weight="700">HÌNH MINH HỌA TÌNH HUỐNG TÍCH HỢP (DỮ LIỆU 100% GIẢ LẬP PHỤC VỤ HỌC TẬP)</text>
+  <rect x="920" y="12" width="176" height="24" rx="12" fill="#ffffff" fill-opacity="0.18"/>
+  <text x="1008" y="28" fill="#e0f2fe" font-size="11.5" font-weight="700" text-anchor="middle">MẪU QUAN SÁT TH5</text>
+
+  <!-- PANEL 1: Personal Email + Patient Diabetes Excel Table (Top full-width card) -->
+  <g filter="url(#cardShadow)">
+    <rect x="20" y="64" width="1080" height="262" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <!-- Email Window Header -->
+    <rect x="20" y="64" width="1080" height="38" rx="14" fill="#f1f5f9"/>
+    <rect x="20" y="88" width="1080" height="14" fill="#f1f5f9"/>
+    <circle cx="42" cy="83" r="5" fill="#f87171"/>
+    <circle cx="58" cy="83" r="5" fill="#fbbf24"/>
+    <circle cx="74" cy="83" r="5" fill="#4ade80"/>
+    <text x="94" y="87" fill="#0f172a" font-size="12.5" font-weight="700">Hộp thư cá nhân (Gmail): sinhvien.nhom4@gmail.com  —  Đính kèm: DS_BenhNhan_DaiThaoDuong.xlsx + Anh_DICOM_Raw.zip</text>
+
+    <!-- Table Title -->
+    <text x="36" y="123" fill="#1e3a8a" font-size="12.5" font-weight="700">Bảng dữ liệu đính kèm (DS_BenhNhan_DaiThaoDuong.xlsx — Khoa Nội Tiết):</text>
+
+    <!-- Table Header -->
+    <rect x="34" y="134" width="1052" height="30" rx="6" fill="#dbeafe"/>
+    <text x="44" y="153" fill="#1e3a8a" font-size="11.5" font-weight="700">Mã BN</text>
+    <text x="132" y="153" fill="#1e3a8a" font-size="11.5" font-weight="700">Họ và tên bệnh nhân</text>
+    <text x="292" y="153" fill="#1e3a8a" font-size="11.5" font-weight="700">Ngày sinh</text>
+    <text x="382" y="153" fill="#1e3a8a" font-size="11.5" font-weight="700">Số CCCD / SĐT</text>
+    <text x="536" y="153" fill="#1e3a8a" font-size="11.5" font-weight="700">HbA1c / Đường huyết</text>
+    <text x="688" y="153" fill="#1e3a8a" font-size="11.5" font-weight="700">Chẩn đoán lâm sàng</text>
+    <text x="866" y="153" fill="#1e3a8a" font-size="11.5" font-weight="700">Thẻ DICOM Header thiết bị</text>
+
+    <!-- Row 1 -->
+    <rect x="34" y="166" width="1052" height="36" fill="#ffffff"/>
+    <line x1="34" y1="202" x2="1086" y2="202" stroke="#e2e8f0"/>
+    <text x="44" y="188" fill="#0f172a" font-size="11" font-family="Consolas, monospace">BN-26011</text>
+    <text x="132" y="188" fill="#0f172a" font-size="11.5" font-weight="600">Nguyễn Thị Hồng Loan</text>
+    <text x="292" y="188" fill="#334155" font-size="11" font-family="Consolas, monospace">14/05/1968</text>
+    <text x="382" y="188" fill="#334155" font-size="11" font-family="Consolas, monospace">092168001234 / 0912000111</text>
+    <text x="536" y="188" fill="#0f172a" font-size="11" font-family="Consolas, monospace">8.6% | 11.4 mmol/L</text>
+    <text x="688" y="188" fill="#0f172a" font-size="11">ĐTĐ type 2 + Bệnh võng mạc</text>
+    <text x="866" y="188" fill="#475569" font-size="10.5" font-family="Consolas, monospace">PID=NGUYEN_T_H_LOAN | US-02</text>
+
+    <!-- Row 2 -->
+    <rect x="34" y="203" width="1052" height="36" fill="#f8fafc"/>
+    <line x1="34" y1="239" x2="1086" y2="239" stroke="#e2e8f0"/>
+    <text x="44" y="225" fill="#0f172a" font-size="11" font-family="Consolas, monospace">BN-26012</text>
+    <text x="132" y="225" fill="#0f172a" font-size="11.5" font-weight="600">Trần Quốc Bảo</text>
+    <text x="292" y="225" fill="#334155" font-size="11" font-family="Consolas, monospace">22/11/1974</text>
+    <text x="382" y="225" fill="#334155" font-size="11" font-family="Consolas, monospace">092074005678 / 0939000222</text>
+    <text x="536" y="225" fill="#0f172a" font-size="11" font-family="Consolas, monospace">7.9% | 9.8 mmol/L</text>
+    <text x="688" y="225" fill="#0f172a" font-size="11">ĐTĐ type 2 + Tăng huyết áp</text>
+    <text x="866" y="225" fill="#475569" font-size="10.5" font-family="Consolas, monospace">PID=TRAN_QUOC_BAO | ECG-05</text>
+
+    <!-- Row 3 -->
+    <rect x="34" y="240" width="1052" height="36" fill="#ffffff"/>
+    <line x1="34" y1="276" x2="1086" y2="276" stroke="#e2e8f0"/>
+    <text x="44" y="262" fill="#0f172a" font-size="11" font-family="Consolas, monospace">BN-26013</text>
+    <text x="132" y="262" fill="#0f172a" font-size="11.5" font-weight="600">Lê Thị Kim Ngân</text>
+    <text x="292" y="262" fill="#334155" font-size="11" font-family="Consolas, monospace">03/08/1982</text>
+    <text x="382" y="262" fill="#334155" font-size="11" font-family="Consolas, monospace">092182009012 / 0907000333</text>
+    <text x="536" y="262" fill="#0f172a" font-size="11" font-family="Consolas, monospace">9.2% | 13.1 mmol/L</text>
+    <text x="688" y="262" fill="#0f172a" font-size="11">ĐTĐ thai kỳ có biến chứng</text>
+    <text x="866" y="262" fill="#475569" font-size="10.5" font-family="Consolas, monospace">PID=LE_THI_KIM_NGAN | US-04</text>
+
+    <!-- Row 4 -->
+    <rect x="34" y="277" width="1052" height="36" fill="#f8fafc"/>
+    <text x="44" y="299" fill="#0f172a" font-size="11" font-family="Consolas, monospace">BN-26014</text>
+    <text x="132" y="299" fill="#0f172a" font-size="11.5" font-weight="600">Phạm Minh Tuấn</text>
+    <text x="292" y="299" fill="#334155" font-size="11" font-family="Consolas, monospace">19/02/1959</text>
+    <text x="382" y="299" fill="#334155" font-size="11" font-family="Consolas, monospace">092059003456 / 0988000444</text>
+    <text x="536" y="299" fill="#0f172a" font-size="11" font-family="Consolas, monospace">10.1% | 14.5 mmol/L</text>
+    <text x="688" y="299" fill="#0f172a" font-size="11">ĐTĐ type 2 + Suy thận mạn</text>
+    <text x="866" y="299" fill="#475569" font-size="10.5" font-family="Consolas, monospace">PID=PHAM_MINH_TUAN | CT-01</text>
+  </g>
+
+  <!-- PANEL 2 (Bottom Left): Free Public AI Tool Prompt -->
+  <g filter="url(#cardShadow)">
+    <rect x="20" y="344" width="530" height="156" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <rect x="20" y="344" width="530" height="34" rx="14" fill="#e0f2fe"/>
+    <rect x="20" y="364" width="530" height="14" fill="#e0f2fe"/>
+    <text x="36" y="366" fill="#0369a1" font-size="12" font-weight="700">Tin nhắn thành viên nhóm — Đề xuất tải lên công cụ AI miễn phí</text>
+
+    <rect x="36" y="392" width="498" height="48" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+    <text x="48" y="412" fill="#334155" font-size="11.5">"Mình tải thẳng file DS_BenhNhan_DaiThaoDuong.xlsx và ảnh DICOM lên</text>
+    <text x="48" y="430" fill="#334155" font-size="11.5">công cụ AI công cộng miễn phí để nó vẽ biểu đồ và tóm tắt bệnh án cho nhanh nhé!"</text>
+
+    <rect x="36" y="452" width="230" height="32" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+    <text x="50" y="472" fill="#1d4ed8" font-size="11" font-weight="700">📎 Đính kèm: DS_BenhNhan_...xlsx</text>
+    <rect x="280" y="452" width="254" height="32" rx="8" fill="#f1f5f9" stroke="#cbd5e1"/>
+    <text x="294" y="472" fill="#475569" font-size="11">Nền tảng: AI công cộng (Không phê duyệt)</text>
+  </g>
+
+  <!-- PANEL 3 (Bottom Right): Suspicious HIS Email -->
+  <g filter="url(#cardShadow)">
+    <rect x="570" y="344" width="530" height="156" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <rect x="570" y="344" width="530" height="34" rx="14" fill="#fef3c7"/>
+    <rect x="570" y="364" width="530" height="14" fill="#fef3c7"/>
+    <text x="586" y="366" fill="#92400e" font-size="12" font-weight="700">Email đến cùng lúc — Yêu cầu đăng nhập lại hệ thống HIS</text>
+
+    <text x="586" y="400" fill="#475569" font-size="11.5" font-weight="700">Người gửi:</text>
+    <text x="656" y="400" fill="#0f172a" font-size="11.5" font-family="Consolas, monospace">hotro-his@benhvien-xacminh.example</text>
+
+    <text x="586" y="422" fill="#475569" font-size="11.5" font-weight="700">Tiêu đề:</text>
+    <text x="656" y="422" fill="#0f172a" font-size="11.5" font-weight="700">KHẨN: Xác nhận tài khoản HIS trong 15 phút!</text>
+
+    <text x="586" y="446" fill="#334155" font-size="11.5">Vui lòng bấm liên kết rút gọn bên dưới và nhập mật khẩu + OTP để giữ tài khoản:</text>
+    <rect x="586" y="456" width="496" height="30" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="5 3"/>
+    <text x="600" y="475" fill="#1e40af" font-size="11.5" font-family="Consolas, monospace">hxxps://bit-demo[.]example/his-login-khan  (Liên kết minh họa)</text>
+  </g>
+</svg>

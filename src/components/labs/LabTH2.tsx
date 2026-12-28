@@ -7,8 +7,6 @@ import {
   Download,
   FileSpreadsheet,
   Lock,
-  ShieldAlert,
-  ShieldCheck,
 } from 'lucide-react';
 import { TH2_MOCK_DATASET } from '../../data/curriculum';
 import type { ColumnAction, ColumnCategory, TH2Data } from '../../types/lab';
@@ -32,21 +30,6 @@ const CATEGORY_OPTIONS: { value: ColumnCategory; label: string }[] = [
 
 export const LabTH2: React.FC<LabTH2Props> = ({ studentId, data, onChange, onNextTab }) => {
   const { columnActions, columnCategories, worksheetNotes } = data;
-
-  // Calculate live Re-identification Risk Score (0 = minimal risk, 100 = severe exposure)
-  let riskScore = 10; // Base residual risk (remember: de-identification is NEVER 100% absolute anonymization!)
-  if (columnActions.fullName === 'keep') riskScore += 30;
-  if (columnActions.phone === 'keep') riskScore += 25;
-  if (columnActions.dob === 'keep') riskScore += 15;
-  if (columnActions.dicomHeader === 'keep') riskScore += 20;
-  riskScore = Math.min(100, riskScore);
-
-  const riskLevel =
-    riskScore <= 15
-      ? { label: 'Thấp (Phù hợp học tập — Vẫn còn rủi ro dư)', color: 'text-emerald-700 bg-emerald-50 border-emerald-200', bar: 'bg-emerald-500' }
-      : riskScore <= 45
-      ? { label: 'Trung bình (Còn trường góp phần nhận diện)', color: 'text-amber-700 bg-amber-50 border-amber-200', bar: 'bg-amber-500' }
-      : { label: 'Rất cao (Lộ định danh trực tiếp người bệnh!)', color: 'text-rose-700 bg-rose-50 border-rose-200', bar: 'bg-rose-500' };
 
   const setAction = (col: keyof TH2Data['columnActions'], act: ColumnAction) => {
     onChange({
@@ -141,27 +124,7 @@ export const LabTH2: React.FC<LabTH2Props> = ({ studentId, data, onChange, onNex
           </button>
         </div>
 
-        {/* Risk Meter */}
-        <div className={`p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${riskLevel.color}`}>
-          <div className="flex items-start gap-2.5">
-            {riskScore <= 15 ? (
-              <ShieldCheck className="w-5 h-5 shrink-0 mt-0.5" />
-            ) : (
-              <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" />
-            )}
-            <div className="text-xs">
-              <div className="font-bold">Chỉ số nguy cơ tái định danh hiện tại: {riskScore}/100 — {riskLevel.label}</div>
-              <div className="opacity-90 mt-0.5">
-                Lưu ý chuyên môn: Giảm định danh giúp giảm mạnh nguy cơ lộ danh tính nhưng không bao giờ đạt 0% tuyệt đối nếu bị kết hợp với nguồn dữ liệu bên ngoài.
-              </div>
-            </div>
-          </div>
-          <div className="w-full sm:w-44 h-2.5 bg-white/80 rounded-full overflow-hidden shrink-0 border border-black/5">
-            <div className={`h-full transition-all duration-300 ${riskLevel.bar}`} style={{ width: `${riskScore}%` }} />
-          </div>
-        </div>
-
-        {/* Column Action Controls */}
+        {/* Column Action Controls (Neutral — no color hints or answer giveaways) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
             <div className="text-xs font-bold text-slate-800 mb-1.5">1. Mã mẫu (M001–M005)</div>
@@ -170,7 +133,7 @@ export const LabTH2: React.FC<LabTH2Props> = ({ studentId, data, onChange, onNex
               onChange={(e) => setAction('sampleId', e.target.value as ColumnAction)}
               className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs"
             >
-              <option value="keep">Giữ mã mẫu ngẫu nhiên (không giữ bảng khóa)</option>
+              <option value="keep">Giữ nguyên cột</option>
               <option value="remove">Xóa cột</option>
             </select>
           </div>
@@ -182,8 +145,8 @@ export const LabTH2: React.FC<LabTH2Props> = ({ studentId, data, onChange, onNex
               onChange={(e) => setAction('fullName', e.target.value as ColumnAction)}
               className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs"
             >
-              <option value="keep">Giữ nguyên (Rủi ro cao!)</option>
-              <option value="remove">Loại bỏ hoàn toàn khỏi bản bài tập</option>
+              <option value="keep">Giữ nguyên cột</option>
+              <option value="remove">Loại bỏ khỏi bản bài tập</option>
             </select>
           </div>
 
@@ -195,7 +158,7 @@ export const LabTH2: React.FC<LabTH2Props> = ({ studentId, data, onChange, onNex
               className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs"
             >
               <option value="keep">Giữ nguyên ngày/tháng/năm sinh</option>
-              <option value="age_group">Chuyển thành Nhóm tuổi (30–39, 40–49...)</option>
+              <option value="age_group">Chuyển thành Nhóm tuổi</option>
               <option value="remove">Xóa hoàn toàn</option>
             </select>
           </div>
@@ -207,8 +170,8 @@ export const LabTH2: React.FC<LabTH2Props> = ({ studentId, data, onChange, onNex
               onChange={(e) => setAction('phone', e.target.value as ColumnAction)}
               className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs"
             >
-              <option value="keep">Giữ nguyên (Rủi ro cao!)</option>
-              <option value="remove">Loại bỏ hoàn toàn khỏi bản bài tập</option>
+              <option value="keep">Giữ nguyên cột</option>
+              <option value="remove">Loại bỏ khỏi bản bài tập</option>
             </select>
           </div>
 
@@ -219,75 +182,64 @@ export const LabTH2: React.FC<LabTH2Props> = ({ studentId, data, onChange, onNex
               onChange={(e) => setAction('diagnosis', e.target.value as ColumnAction)}
               className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs"
             >
-              <option value="keep">Giữ lại phục vụ mục tiêu học tập (đã giảm định danh)</option>
+              <option value="keep">Giữ nguyên cột</option>
               <option value="remove">Xóa cột</option>
             </select>
           </div>
 
-          <div className="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200">
-            <div className="text-xs font-bold text-indigo-900 mb-1.5">
-              6. Header DICOM thiết bị (Mở rộng KTYS)
+          <div className="p-3 rounded-xl bg-blue-50/50 border border-blue-200">
+            <div className="text-xs font-bold text-blue-950 mb-1.5">
+              6. Header DICOM thiết bị
             </div>
             <select
               value={columnActions.dicomHeader}
               onChange={(e) => setAction('dicomHeader', e.target.value as ColumnAction)}
-              className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-indigo-300 text-xs"
+              className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-blue-200 text-xs"
             >
-              <option value="keep">Giữ nguyên (Chứa PID &amp; Tên trong header!)</option>
-              <option value="strip_dicom_phi">Tách bỏ PHI (chỉ giữ mã máy &amp; loại khảo sát)</option>
+              <option value="keep">Giữ nguyên thẻ DICOM thô</option>
+              <option value="strip_dicom_phi">Tách bỏ thông tin định danh PHI</option>
               <option value="remove">Xóa toàn bộ cột DICOM</option>
             </select>
           </div>
         </div>
 
-        {/* Live Data Preview Table */}
+        {/* Live Data Preview Table (Neutral styling — no green/red answer cues) */}
         <div className="overflow-x-auto rounded-xl border border-slate-200">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-100 text-slate-700 font-bold">
+            <thead className="bg-blue-50 text-blue-950 font-bold">
               <tr>
                 {columnActions.sampleId === 'keep' && <th className="px-3.5 py-2.5">Mã mẫu</th>}
-                {columnActions.fullName === 'keep' && (
-                  <th className="px-3.5 py-2.5 bg-rose-50 text-rose-800">Họ tên (Định danh!)</th>
-                )}
+                {columnActions.fullName === 'keep' && <th className="px-3.5 py-2.5">Họ tên</th>}
                 {columnActions.dob !== 'remove' && (
-                  <th className={`px-3.5 py-2.5 ${columnActions.dob === 'keep' ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-800'}`}>
-                    {columnActions.dob === 'age_group' ? 'Nhóm tuổi (Đã tổng quát hóa)' : 'Ngày sinh'}
+                  <th className="px-3.5 py-2.5">
+                    {columnActions.dob === 'age_group' ? 'Nhóm tuổi' : 'Ngày sinh'}
                   </th>
                 )}
-                {columnActions.phone === 'keep' && (
-                  <th className="px-3.5 py-2.5 bg-rose-50 text-rose-800">Số điện thoại (Định danh!)</th>
-                )}
+                {columnActions.phone === 'keep' && <th className="px-3.5 py-2.5">Số điện thoại</th>}
                 {columnActions.diagnosis === 'keep' && <th className="px-3.5 py-2.5">Chẩn đoán</th>}
                 {columnActions.dicomHeader !== 'remove' && (
-                  <th className={`px-3.5 py-2.5 ${columnActions.dicomHeader === 'keep' ? 'bg-rose-50 text-rose-800' : 'bg-emerald-50 text-emerald-800'}`}>
-                    {columnActions.dicomHeader === 'strip_dicom_phi' ? 'DICOM Metadata (Đã lọc PHI)' : 'DICOM Header thô'}
+                  <th className="px-3.5 py-2.5">
+                    {columnActions.dicomHeader === 'strip_dicom_phi' ? 'DICOM Metadata (đã tách)' : 'DICOM Header'}
                   </th>
                 )}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
               {TH2_MOCK_DATASET.map((row) => (
-                <tr key={row.sampleId} className="hover:bg-slate-50">
+                <tr key={row.sampleId} className="hover:bg-blue-50/30">
                   {columnActions.sampleId === 'keep' && (
-                    <td className="px-3.5 py-2.5 font-mono font-semibold text-slate-800">
-                      {row.sampleId}
-                      {row.isCoreCurriculum && (
-                        <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 font-sans">
-                          Mẫu GT
-                        </span>
-                      )}
-                    </td>
+                    <td className="px-3.5 py-2.5 font-mono font-semibold text-slate-800">{row.sampleId}</td>
                   )}
                   {columnActions.fullName === 'keep' && (
-                    <td className="px-3.5 py-2.5 text-rose-700 font-medium">{row.fullName}</td>
+                    <td className="px-3.5 py-2.5 text-slate-800">{row.fullName}</td>
                   )}
                   {columnActions.dob !== 'remove' && (
-                    <td className="px-3.5 py-2.5 font-mono">
+                    <td className="px-3.5 py-2.5 font-mono text-slate-700">
                       {columnActions.dob === 'age_group' ? row.ageGroup : row.dob}
                     </td>
                   )}
                   {columnActions.phone === 'keep' && (
-                    <td className="px-3.5 py-2.5 font-mono text-rose-700">{row.phone}</td>
+                    <td className="px-3.5 py-2.5 font-mono text-slate-700">{row.phone}</td>
                   )}
                   {columnActions.diagnosis === 'keep' && (
                     <td className="px-3.5 py-2.5 text-slate-800">{row.diagnosis}</td>
@@ -346,9 +298,7 @@ export const LabTH2: React.FC<LabTH2Props> = ({ studentId, data, onChange, onNex
                 onClick={() => onChange({ ...data, sharingChannelChoice: opt.id })}
                 className={`text-left p-3.5 rounded-xl border transition cursor-pointer ${
                   picked
-                    ? opt.ok
-                      ? 'bg-emerald-50 border-emerald-500 ring-1 ring-emerald-500'
-                      : 'bg-rose-50 border-rose-400 ring-1 ring-rose-400'
+                    ? 'bg-blue-50 border-blue-500 ring-2 ring-blue-500/40'
                     : 'bg-slate-50 border-slate-200 hover:border-blue-300'
                 }`}
               >
@@ -358,19 +308,6 @@ export const LabTH2: React.FC<LabTH2Props> = ({ studentId, data, onChange, onNex
             );
           })}
         </div>
-        {data.sharingChannelChoice && (
-          <div
-            className={`text-xs p-3 rounded-xl ${
-              data.sharingChannelChoice === 'approved_encrypted'
-                ? 'bg-emerald-50 text-emerald-900 border border-emerald-200'
-                : 'bg-rose-50 text-rose-900 border border-rose-200'
-            }`}
-          >
-            {data.sharingChannelChoice === 'approved_encrypted'
-              ? 'Chính xác! Dữ liệu chỉ được lưu/nộp trên kênh nội bộ được phê duyệt sau khi đã giảm định danh phù hợp mục tiêu.'
-              : 'Không an toàn! Không gửi dữ liệu người bệnh qua email cá nhân, mạng xã hội hoặc tải lên công cụ AI công cộng.'}
-          </div>
-        )}
       </div>
 
       {/* Phiếu kết quả TH2 (Section 4.5) */}

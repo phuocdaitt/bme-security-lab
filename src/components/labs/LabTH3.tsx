@@ -2,13 +2,11 @@ import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
-  CheckCircle2,
   KeyRound,
   Mail,
   Paperclip,
   PhoneCall,
   RefreshCw,
-  ShieldAlert,
   ShieldCheck,
   Smartphone,
 } from 'lucide-react';
@@ -138,14 +136,8 @@ export const LabTH3: React.FC<LabTH3Props> = ({ data, onChange, onNextTab }) => 
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold text-xs text-blue-800">{em.code}</span>
                     {v && (
-                      <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                          v === em.correctVerdict
-                            ? 'bg-emerald-100 text-emerald-700'
-                            : 'bg-rose-100 text-rose-700'
-                        }`}
-                      >
-                        {v === em.correctVerdict ? 'Kết luận đúng' : 'Cần xem lại'}
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">
+                        Đã chọn
                       </span>
                     )}
                   </div>
@@ -192,7 +184,7 @@ export const LabTH3: React.FC<LabTH3Props> = ({ data, onChange, onNextTab }) => 
               )}
             </div>
 
-            {/* Interactive Red-Flag Checklist */}
+            {/* Interactive Red-Flag Checklist (Neutral blue selection — no answer hints) */}
             <div className="space-y-2">
               <div className="text-xs font-bold text-slate-800">
                 Bước 1: Đánh dấu các dấu hiệu cần cảnh giác trong {activeEmail.code}:
@@ -205,9 +197,7 @@ export const LabTH3: React.FC<LabTH3Props> = ({ data, onChange, onNextTab }) => 
                       key={flag.id}
                       className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-xs cursor-pointer transition ${
                         checked
-                          ? flag.isActualFlag
-                            ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
-                            : 'bg-amber-50 border-amber-300 text-amber-950'
+                          ? 'bg-blue-50 border-blue-500 text-blue-950 font-medium'
                           : 'bg-white border-slate-200 hover:border-blue-300 text-slate-700'
                       }`}
                     >
@@ -217,17 +207,14 @@ export const LabTH3: React.FC<LabTH3Props> = ({ data, onChange, onNextTab }) => 
                         onChange={() => toggleFlag(flag.id)}
                         className="mt-0.5 accent-blue-600"
                       />
-                      <div>
-                        <div className="font-medium">{flag.text}</div>
-                        {checked && <div className="text-[11px] opacity-80 mt-0.5">→ {flag.hint}</div>}
-                      </div>
+                      <div className="font-medium">{flag.text}</div>
                     </label>
                   );
                 })}
               </div>
             </div>
 
-            {/* Verdict selector */}
+            {/* Verdict selector (Neutral blue selection — no color hints or summary reveal) */}
             <div className="space-y-2 pt-1">
               <div className="text-xs font-bold text-slate-800">
                 Bước 2: Kết luận &amp; Hành động an toàn với {activeEmail.code}:
@@ -244,9 +231,7 @@ export const LabTH3: React.FC<LabTH3Props> = ({ data, onChange, onNextTab }) => 
                     onClick={() => setVerdict(vOpt.id)}
                     className={`p-2.5 rounded-xl border text-left text-xs font-medium transition cursor-pointer ${
                       verdict === vOpt.id
-                        ? vOpt.id === activeEmail.correctVerdict
-                          ? 'bg-emerald-50 border-emerald-500 text-emerald-900 ring-1 ring-emerald-500'
-                          : 'bg-rose-50 border-rose-400 text-rose-900 ring-1 ring-rose-400'
+                        ? 'bg-blue-50 border-blue-500 text-blue-950 font-semibold ring-2 ring-blue-500/40'
                         : 'bg-white border-slate-200 hover:border-blue-300 text-slate-700'
                     }`}
                   >
@@ -254,22 +239,6 @@ export const LabTH3: React.FC<LabTH3Props> = ({ data, onChange, onNextTab }) => 
                   </button>
                 ))}
               </div>
-              {verdict && (
-                <div
-                  className={`p-3 rounded-xl text-xs flex items-start gap-2 ${
-                    verdict === activeEmail.correctVerdict
-                      ? 'bg-emerald-50 border border-emerald-200 text-emerald-900'
-                      : 'bg-rose-50 border border-rose-200 text-rose-900'
-                  }`}
-                >
-                  {verdict === activeEmail.correctVerdict ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                  ) : (
-                    <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                  )}
-                  <span>{activeEmail.expertSummary}</span>
-                </div>
-              )}
             </div>
           </div>
         </div>
@@ -389,10 +358,10 @@ export const LabTH3: React.FC<LabTH3Props> = ({ data, onChange, onNextTab }) => 
               <button
                 type="button"
                 onClick={() => onChange({ ...data, otpTrapAnswer: 'give_otp' })}
-                className={`p-2 rounded-lg border text-left text-xs cursor-pointer ${
+                className={`p-2 rounded-lg border text-left text-xs cursor-pointer transition ${
                   data.otpTrapAnswer === 'give_otp'
-                    ? 'bg-rose-100 border-rose-400 text-rose-900 font-semibold'
-                    : 'bg-white border-amber-200 text-slate-700'
+                    ? 'bg-blue-50 border-blue-500 text-blue-950 font-semibold ring-1 ring-blue-500'
+                    : 'bg-white border-amber-200 hover:border-blue-300 text-slate-700'
                 }`}
               >
                 Đọc ngay mã OTP để IT hỗ trợ kịp giờ thực tập.
@@ -400,10 +369,10 @@ export const LabTH3: React.FC<LabTH3Props> = ({ data, onChange, onNextTab }) => 
               <button
                 type="button"
                 onClick={() => onChange({ ...data, otpTrapAnswer: 'refuse_and_report' })}
-                className={`p-2 rounded-lg border text-left text-xs cursor-pointer ${
+                className={`p-2 rounded-lg border text-left text-xs cursor-pointer transition ${
                   data.otpTrapAnswer === 'refuse_and_report'
-                    ? 'bg-emerald-100 border-emerald-500 text-emerald-900 font-semibold'
-                    : 'bg-white border-amber-200 text-slate-700'
+                    ? 'bg-blue-50 border-blue-500 text-blue-950 font-semibold ring-1 ring-blue-500'
+                    : 'bg-white border-amber-200 hover:border-blue-300 text-slate-700'
                 }`}
               >
                 Từ chối tuyệt đối — Không cấp OTP cho bất kỳ ai, cúp máy và xác minh qua kênh IT chính thức.

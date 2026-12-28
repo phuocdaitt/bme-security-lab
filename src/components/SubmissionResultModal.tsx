@@ -13,6 +13,7 @@ import type { OverallEvaluation } from '../utils/scoring';
 interface SubmissionResultModalProps {
   evaluation: OverallEvaluation;
   studentName: string;
+  autoSubmitted?: boolean;
   onClose: () => void;
   onGoToReport: () => void;
 }
@@ -28,6 +29,7 @@ const PERIOD_LABELS: { key: keyof OverallEvaluation['perPeriod']; label: string 
 export const SubmissionResultModal: React.FC<SubmissionResultModalProps> = ({
   evaluation,
   studentName,
+  autoSubmitted = false,
   onClose,
   onGoToReport,
 }) => {
@@ -83,7 +85,11 @@ export const SubmissionResultModal: React.FC<SubmissionResultModalProps> = ({
             </div>
             <div className="min-w-0">
               <div className="text-[10px] font-semibold uppercase tracking-wider text-white/85 truncate">
-                {passed ? 'Nộp bài thành công' : 'Kết quả đánh giá'} • {studentName}
+                {autoSubmitted
+                  ? 'Hết giờ • Tự động nộp bài'
+                  : passed
+                  ? 'Nộp bài thành công'
+                  : 'Chưa đủ điều kiện nộp bài'} • {studentName}
               </div>
               <h3 className="text-sm sm:text-base font-extrabold leading-tight mt-0.5">{headline}</h3>
             </div>

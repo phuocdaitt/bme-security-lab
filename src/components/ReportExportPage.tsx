@@ -357,18 +357,40 @@ export const ReportExportPage: React.FC<ReportExportPageProps> = ({
           </div>
         </div>
 
-        {/* Signatures */}
+        {/* Signatures (Auto-fills logged-in student signature upon submission) */}
         <div className="grid grid-cols-2 gap-8 pt-6 text-center text-xs print-avoid-break">
           <div>
             <div className="font-bold">SINH VIÊN / ĐẠI DIỆN NHÓM</div>
             <div className="text-slate-500 italic">(Ký và ghi rõ họ tên)</div>
-            <div className="h-14" />
-            <div className="font-semibold">{user.fullName}</div>
+            <div className="min-h-[64px] flex flex-col items-center justify-center py-2">
+              {submission.status === 'submitted' || submission.status === 'graded' ? (
+                <div className="px-4 py-1.5 rounded-xl bg-blue-50/70 border border-blue-200">
+                  <div className="text-base italic font-extrabold text-blue-800 tracking-wide">
+                    {user.fullName}
+                  </div>
+                  <div className="text-[10px] text-blue-700 font-mono mt-0.5">
+                    Đã xác nhận nộp bài • {user.studentId}
+                    {submission.submitted_at
+                      ? ` • ${new Date(submission.submitted_at).toLocaleString('vi-VN')}`
+                      : ''}
+                  </div>
+                </div>
+              ) : (
+                <span className="text-[11px] text-slate-400 italic">
+                  (Tự động điền tên sinh viên khi bấm Nộp bài)
+                </span>
+              )}
+            </div>
+            <div className="font-bold text-slate-900">
+              {submission.status === 'submitted' || submission.status === 'graded'
+                ? user.fullName
+                : '................................................'}
+            </div>
           </div>
           <div>
             <div className="font-bold">GIẢNG VIÊN HƯỚNG DẪN</div>
             <div className="text-slate-500 italic">(Nhận xét và ký xác nhận)</div>
-            <div className="h-14" />
+            <div className="min-h-[64px]" />
             <div className="font-semibold">................................................</div>
           </div>
         </div>

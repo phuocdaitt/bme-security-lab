@@ -14,6 +14,7 @@ import { ChangePasswordModal } from './components/ChangePasswordModal';
 import { InstructorDashboard } from './components/InstructorDashboard';
 import { LoginPage } from './components/LoginPage';
 import { OverviewPage } from './components/OverviewPage';
+import { ModuleCheckModal } from './components/ModuleCheckModal';
 import { PeriodTimer } from './components/PeriodTimer';
 import { ReportExportPage } from './components/ReportExportPage';
 import { SubmissionResultModal } from './components/SubmissionResultModal';
@@ -33,8 +34,11 @@ import {
 import type { LabSettings, LabSubmission, LabTabId, UserProfile } from './types/lab';
 import {
   calculateAutoScores,
+  diagnoseModule,
   evaluateOverallResult,
   getModuleCompletion,
+  type ModuleDiagnosis,
+  type ModuleKey,
   type OverallEvaluation,
 } from './utils/scoring';
 
@@ -54,7 +58,16 @@ export function App() {
   const [activeTab, setActiveTab] = useState<LabTabId>('overview');
   const [showChangePwd, setShowChangePwd] = useState(false);
   const [skippedFirstPwdPrompt, setSkippedFirstPwdPrompt] = useState(false);
-  const [submitModalResult, setSubmitModalResult] = useState<OverallEvaluation | null>(null);
+  const [submitModalResult, setSubmitModalResult] = useState<{
+    evaluation: OverallEvaluation;
+    autoSubmitted: boolean;
+  } | null>(null);
+  const [moduleCheckModal, setModuleCheckModal] = useState<{
+    diagnosis: ModuleDiagnosis;
+    nextTab: LabTabId;
+    nextLabel: string;
+  } | null>(null);
+  const [timerActivatedByQuestion, setTimerActivatedByQuestion] = useState(false);
   const [saveState, setSaveState] = useState<'saved' | 'saving' | 'error'>('saved');
   const [bannerMsg, setBannerMsg] = useState('');
 
@@ -109,8 +122,20 @@ export function App() {
     }, 650);
   };
 
-  const handleSubmitAll = async () => {
+  const handleSubmitAll = async (isAutoSubmit = false) => {
     if (!token || !submission) return;
+    const evaluation = evaluateOverallResult(submission);
+
+    // If manually submitting while any TH1–TH5 period is < 50%, warn & require retry (do not mark finalized yet)
+    if (!isAutoSubmit && evaluation.failedPeriods.length > 0) {
+      setSubmitModalResult({ evaluation, autoSubmitted: false });
+      setBannerMsg(
+        `Chưa đạt yêu cầu: các tiết ${evaluation.failedPeriods.map((k) => k.toUpperCase()).join(', ')} đang dưới 50%. Vui lòng làm lại đến khi tất cả ≥ 50%.`
+      );
+      window.setTimeout(() => setBannerMsg(''), 7000);
+      return;
+    }
+
     const submitted: LabSubmission = {
       ...submission,
       status: submission.status === 'graded' ? 'graded' : 'submitted',
@@ -121,13 +146,19 @@ export function App() {
     const res = await saveMySubmission(token, submitted);
     setSaveState(res.ok ? 'saved' : 'error');
     if (res.ok) {
-      const evaluation = evaluateOverallResult(submitted);
-      setSubmitModalResult(evaluation);
+      setSubmitModalResult({ evaluation, autoSubmitted: isAutoSubmit });
       setBannerMsg(
-        `Đã nộp bài • Trung bình 5 tiết: ${evaluation.averagePercent}% (${evaluation.rank})`
+        `${isAutoSubmit ? 'Hết giờ — Hệ thống đã tự động nộp bài' : 'Đã nộp bài'} • Trung bình 5 tiết: ${evaluation.averagePercent}% (${evaluation.rank})`
       );
       window.setTimeout(() => setBannerMsg(''), 7000);
     }
+  };
+
+  const requestNextPeriod = (currentModule: ModuleKey, nextTab: LabTabId, nextLabel: string) => {
+    const sub = submission || (user ? createEmptySubmission(user.email) : null);
+    if (!sub) return;
+    const diagnosis = diagnoseModule(sub, currentModule);
+    setModuleCheckModal({ diagnosis, nextTab, nextLabel });
   };
 
   const handleLogout = () => {
@@ -136,8 +167,46 @@ export function App() {
     setUser(null);
     setSubmission(null);
     setSkippedFirstPwdPrompt(false);
+    setTimerActivatedByQuestion(false);
+    setModuleCheckModal(null);
     setMobileMenuOpen(false);
     setActiveTab('overview');
+  };
+
+  const MODULE_ORDER: ModuleKey[] = ['th1', 'th2', 'th3', 'th4', 'th5'];
+
+  const handleTabClick = (targetTab: LabTabId) => {
+    setMobileMenuOpen(false);
+    if (user?.role !== 'student') {
+      selectTab(targetTab);
+      return;
+    }
+
+    const sub = submission || createEmptySubmission(user.email);
+    const targetIdx = MODULE_ORDER.indexOf(targetTab as ModuleKey);
+    const currentIdx = MODULE_ORDER.indexOf(activeTab as ModuleKey);
+
+    // Moving forward from a lab period (TH1-TH4) to any later period (TH2-TH5)
+    if (targetIdx > 0 && currentIdx >= 0 && targetIdx > currentIdx) {
+      const targetInfo = PERIOD_SCHEDULE.find((p) => p.id === targetTab);
+      const nextLabel = targetInfo ? `${targetInfo.period} (${targetInfo.code})` : targetTab.toUpperCase();
+      requestNextPeriod(MODULE_ORDER[currentIdx], targetTab, nextLabel);
+      return;
+    }
+
+    // Jumping directly from Overview/Report to TH2-TH5: verify previous period is >= 50%
+    if (targetIdx > 0 && currentIdx === -1) {
+      const prevModule = MODULE_ORDER[targetIdx - 1];
+      const prevDiag = diagnoseModule(sub, prevModule);
+      if (!prevDiag.passed) {
+        const targetInfo = PERIOD_SCHEDULE.find((p) => p.id === targetTab);
+        const nextLabel = targetInfo ? `${targetInfo.period} (${targetInfo.code})` : targetTab.toUpperCase();
+        setModuleCheckModal({ diagnosis: prevDiag, nextTab: targetTab, nextLabel });
+        return;
+      }
+    }
+
+    selectTab(targetTab);
   };
 
   const selectTab = (tabId: LabTabId) => {
@@ -187,12 +256,26 @@ export function App() {
 
       {submitModalResult && (
         <SubmissionResultModal
-          evaluation={submitModalResult}
+          evaluation={submitModalResult.evaluation}
           studentName={user.fullName}
+          autoSubmitted={submitModalResult.autoSubmitted}
           onClose={() => setSubmitModalResult(null)}
           onGoToReport={() => {
             setSubmitModalResult(null);
             selectTab('report');
+          }}
+        />
+      )}
+
+      {moduleCheckModal && (
+        <ModuleCheckModal
+          diagnosis={moduleCheckModal.diagnosis}
+          nextPeriodLabel={moduleCheckModal.nextLabel}
+          onStay={() => setModuleCheckModal(null)}
+          onProceed={() => {
+            const next = moduleCheckModal.nextTab;
+            setModuleCheckModal(null);
+            selectTab(next);
           }}
         />
       )}
@@ -258,7 +341,7 @@ export function App() {
                     <button
                       key={p.id}
                       type="button"
-                      onClick={() => selectTab(p.id)}
+                      onClick={() => handleTabClick(p.id)}
                       title={`${p.period}: ${p.title}`}
                       className={`inline-flex items-center gap-1 rounded-xl font-bold shrink-0 cursor-pointer transition-all ${
                         isScrolled ? 'px-2 py-1 text-[11px]' : 'px-2.5 py-1.5 text-xs'
@@ -317,6 +400,8 @@ export function App() {
                   defaultMinutes={settings.periodMinutes || 45}
                   activeTab={activeTab}
                   activeLabel={activePeriodLabel}
+                  activatedByQuestion={timerActivatedByQuestion}
+                  onTimeUp={() => handleSubmitAll(true)}
                   compact={isScrolled}
                 />
                 <span
@@ -382,7 +467,7 @@ export function App() {
                 <button
                   key={p.id}
                   type="button"
-                  onClick={() => selectTab(p.id)}
+                  onClick={() => handleTabClick(p.id)}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
                     activeTab === p.id ? 'btn-3d-blue' : 'bg-white border border-blue-100 text-slate-700'
                   }`}
@@ -415,8 +500,22 @@ export function App() {
         </div>
       )}
 
-      {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-5">
+      {/* Main Content — First click/interaction inside any lab question activates the countdown timer */}
+      <main
+        className="flex-1 max-w-7xl w-full mx-auto px-4 py-5"
+        onClickCapture={(e) => {
+          if (
+            !timerActivatedByQuestion &&
+            user.role === 'student' &&
+            (['th1', 'th2', 'th3', 'th4', 'th5'] as LabTabId[]).includes(activeTab)
+          ) {
+            const target = e.target as HTMLElement | null;
+            if (target?.closest('input, select, textarea, button, label')) {
+              setTimerActivatedByQuestion(true);
+            }
+          }
+        }}
+      >
         {user.role === 'instructor' || user.role === 'admin' ? (
           <InstructorDashboard
             token={token}
@@ -431,7 +530,7 @@ export function App() {
                 <OverviewPage
                   submission={sub}
                   onUpdateGroup={(group_info) => scheduleAutosave({ ...sub, group_info })}
-                  onNavigate={selectTab}
+                  onNavigate={handleTabClick}
                 />
               );
             }
@@ -440,8 +539,11 @@ export function App() {
                 <LabTH1
                   user={user}
                   data={sub.th1_data}
-                  onChange={(th1_data) => scheduleAutosave({ ...sub, th1_data })}
-                  onNextTab={() => selectTab('th2')}
+                  onChange={(th1_data) => {
+                    if (!timerActivatedByQuestion) setTimerActivatedByQuestion(true);
+                    scheduleAutosave({ ...sub, th1_data });
+                  }}
+                  onNextTab={() => requestNextPeriod('th1', 'th2', 'Tiết 2 (TH2)')}
                 />
               );
             }
@@ -450,8 +552,11 @@ export function App() {
                 <LabTH2
                   studentId={user.studentId}
                   data={sub.th2_data}
-                  onChange={(th2_data) => scheduleAutosave({ ...sub, th2_data })}
-                  onNextTab={() => selectTab('th3')}
+                  onChange={(th2_data) => {
+                    if (!timerActivatedByQuestion) setTimerActivatedByQuestion(true);
+                    scheduleAutosave({ ...sub, th2_data });
+                  }}
+                  onNextTab={() => requestNextPeriod('th2', 'th3', 'Tiết 3 (TH3)')}
                 />
               );
             }
@@ -459,8 +564,11 @@ export function App() {
               return (
                 <LabTH3
                   data={sub.th3_data}
-                  onChange={(th3_data) => scheduleAutosave({ ...sub, th3_data })}
-                  onNextTab={() => selectTab('th4')}
+                  onChange={(th3_data) => {
+                    if (!timerActivatedByQuestion) setTimerActivatedByQuestion(true);
+                    scheduleAutosave({ ...sub, th3_data });
+                  }}
+                  onNextTab={() => requestNextPeriod('th3', 'th4', 'Tiết 4 (TH4)')}
                 />
               );
             }
@@ -468,8 +576,11 @@ export function App() {
               return (
                 <LabTH4
                   data={sub.th4_data}
-                  onChange={(th4_data) => scheduleAutosave({ ...sub, th4_data })}
-                  onNextTab={() => selectTab('th5')}
+                  onChange={(th4_data) => {
+                    if (!timerActivatedByQuestion) setTimerActivatedByQuestion(true);
+                    scheduleAutosave({ ...sub, th4_data });
+                  }}
+                  onNextTab={() => requestNextPeriod('th4', 'th5', 'Tiết 5 (TH5)')}
                 />
               );
             }
@@ -478,8 +589,11 @@ export function App() {
                 <LabTH5
                   data={sub.th5_data}
                   status={sub.status}
-                  onChange={(th5_data) => scheduleAutosave({ ...sub, th5_data })}
-                  onSubmitAll={handleSubmitAll}
+                  onChange={(th5_data) => {
+                    if (!timerActivatedByQuestion) setTimerActivatedByQuestion(true);
+                    scheduleAutosave({ ...sub, th5_data });
+                  }}
+                  onSubmitAll={() => handleSubmitAll(false)}
                   onOpenReport={() => selectTab('report')}
                 />
               );
@@ -488,7 +602,7 @@ export function App() {
               <ReportExportPage
                 user={user}
                 submission={sub}
-                onSubmitAll={handleSubmitAll}
+                onSubmitAll={() => handleSubmitAll(false)}
               />
             );
           })()

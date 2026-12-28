@@ -685,14 +685,14 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
         ))}
       </div>
 
-      {/* Navigation Tabs + Quick Exports (hidden on print) */}
-      <div className="no-print bg-white rounded-2xl border border-blue-100 p-2.5 flex flex-wrap items-center justify-between gap-2 shadow-xs">
-        <div className="flex flex-wrap gap-1.5">
+      {/* Compact Single-Row Navigation Tabs + Quick Exports (hidden on print) */}
+      <div className="no-print bg-white rounded-2xl border border-blue-100 px-2.5 py-2 flex items-center justify-between gap-2 overflow-x-auto shadow-xs">
+        <div className="flex items-center gap-1 shrink-0">
           {[
-            ['analytics', 'Thống kê & Điểm danh', BarChart3],
+            ['analytics', 'Thống kê', BarChart3],
             ['students', 'Chấm điểm', Users],
             ['accounts', `Tài khoản (${accounts.length})`, UserCog],
-            ['roster', 'Nhập DS Sinh viên', FileSpreadsheet],
+            ['roster', 'Nhập SV', FileSpreadsheet],
             ['settings', 'Cấu hình', Settings],
             ['guide', 'Đáp án GV', BookOpen],
           ].map(([id, label, IconComp]) => {
@@ -702,51 +702,51 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
                 key={id as string}
                 type="button"
                 onClick={() => setTab(id as typeof tab)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap cursor-pointer ${
                   tab === id
                     ? 'btn-3d-blue'
-                    : 'bg-blue-50/60 text-slate-700 hover:bg-blue-100/70 hover:text-blue-800'
+                    : 'bg-blue-50/70 text-slate-700 hover:bg-blue-100/80 hover:text-blue-800'
                 }`}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-3.5 h-3.5 shrink-0" />
                 {label as string}
               </button>
             );
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1.5 pl-2 border-l border-blue-100 shrink-0">
           <button
             type="button"
             onClick={fetchDashboard}
-            className="btn-3d-white inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer"
+            className="btn-3d-white inline-flex items-center gap-1 px-2 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap cursor-pointer"
+            title="Làm mới dữ liệu"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Làm mới
           </button>
           <button
             type="button"
             onClick={handleExportAttendanceCsv}
-            className="btn-3d-white inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer"
+            className="btn-3d-white inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap cursor-pointer"
           >
-            <UserCheck className="w-3.5 h-3.5" />
-            Xuất Điểm danh
+            <UserCheck className="w-3.5 h-3.5 shrink-0" />
+            Điểm danh
           </button>
           <button
             type="button"
             onClick={handleExportGradebook}
-            className="btn-3d-emerald inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer"
+            className="btn-3d-emerald inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap cursor-pointer"
           >
-            <Download className="w-3.5 h-3.5" />
-            Xuất Tổng kết điểm
+            <Download className="w-3.5 h-3.5 shrink-0" />
+            Tổng kết
           </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="btn-3d-blue inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer"
+            className="btn-3d-blue inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap cursor-pointer"
           >
-            <Printer className="w-3.5 h-3.5" />
-            In PDF Tổng kết
+            <Printer className="w-3.5 h-3.5 shrink-0" />
+            In PDF
           </button>
         </div>
       </div>

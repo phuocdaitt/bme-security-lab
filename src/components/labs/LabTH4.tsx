@@ -6,6 +6,7 @@ import {
   ArrowUp,
   ClipboardList,
   Globe,
+  GripVertical,
   Network,
   Wifi,
 } from 'lucide-react';
@@ -24,15 +25,21 @@ interface LabTH4Props {
 
 export const LabTH4: React.FC<LabTH4Props> = ({ data, onChange, onNextTab }) => {
   const [showWinNetPanel, setShowWinNetPanel] = useState(data.checkedWindowsNetwork);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
 
-  const moveStep = (idx: number, dir: -1 | 1) => {
-    const target = idx + dir;
-    if (target < 0 || target >= data.orderedSteps.length) return;
+  const reorderSteps = (fromIdx: number, toIdx: number) => {
+    if (fromIdx === toIdx || toIdx < 0 || toIdx >= data.orderedSteps.length) return;
     const next = [...data.orderedSteps];
-    [next[idx], next[target]] = [next[target], next[idx]];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
     const correctIds = TH4_RANSOMWARE_STEPS.map((s) => s.id);
     const verified = next.every((id, i) => id === correctIds[i]);
     onChange({ ...data, orderedSteps: next, stepsOrderVerified: verified });
+  };
+
+  const moveStep = (idx: number, dir: -1 | 1) => {
+    reorderSteps(idx, idx + dir);
   };
 
   return (
@@ -249,26 +256,65 @@ export const LabTH4: React.FC<LabTH4Props> = ({ data, onChange, onNextTab }) => 
           </div>
         </div>
 
-        {/* 5-Step Ordering Interactive Exercise (NO live right/wrong color cues) */}
+        {/* 5-Step Ordering Interactive Exercise — Supports Mouse Drag & Drop + Arrow buttons */}
         <div className="space-y-3">
           <div>
             <h4 className="font-bold text-slate-900 text-sm">
               Sắp xếp Quy trình 5 bước Ứng phó ban đầu theo đúng thứ tự (Mục 6.3)
             </h4>
             <p className="text-xs text-slate-500">
-              Dùng nút mũi tên Lên / Xuống để sắp xếp các bước từ #1 đến #5.
+              Giữ chuột <strong>kéo thả trực tiếp</strong> các thẻ (hoặc dùng nút mũi tên Lên / Xuống) để sắp xếp từ #1 đến #5.
             </p>
           </div>
 
           <div className="space-y-2">
             {data.orderedSteps.map((stepId, idx) => {
               const step = TH4_RANSOMWARE_STEPS.find((s) => s.id === stepId)!;
+              const isDragging = dragIndex === idx;
+              const isDropTarget = dragOverIndex === idx && dragIndex !== null && dragIndex !== idx;
               return (
                 <div
                   key={step.id}
-                  className="p-3.5 rounded-xl border border-blue-100 bg-slate-50/80 flex items-center justify-between gap-3 transition"
+                  draggable
+                  onDragStart={(e) => {
+                    setDragIndex(idx);
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', String(idx));
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    if (dragOverIndex !== idx) setDragOverIndex(idx);
+                  }}
+                  onDragLeave={() => {
+                    if (dragOverIndex === idx) setDragOverIndex(null);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const fromIdx =
+                      dragIndex !== null ? dragIndex : Number(e.dataTransfer.getData('text/plain'));
+                    if (!Number.isNaN(fromIdx)) {
+                      reorderSteps(fromIdx, idx);
+                    }
+                    setDragIndex(null);
+                    setDragOverIndex(null);
+                  }}
+                  onDragEnd={() => {
+                    setDragIndex(null);
+                    setDragOverIndex(null);
+                  }}
+                  className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 transition select-none cursor-grab active:cursor-grabbing ${
+                    isDragging
+                      ? 'opacity-45 border-blue-400 bg-blue-50/70 scale-[0.99]'
+                      : isDropTarget
+                      ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-400/50 scale-[1.01]'
+                      : 'border-blue-100 bg-slate-50/80 hover:border-blue-300 hover:bg-blue-50/30'
+                  }`}
                 >
-                  <div className="flex items-start gap-3">
+                  <div className="flex items-start gap-2.5">
+                    <div className="pt-1 text-slate-400 hover:text-blue-600 shrink-0" title="Kéo để di chuyển">
+                      <GripVertical className="w-4 h-4" />
+                    </div>
                     <span className="w-7 h-7 rounded-lg bg-[#0b4da2] text-white font-mono text-xs font-bold flex items-center justify-center shrink-0">
                       #{idx + 1}
                     </span>
