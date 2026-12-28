@@ -7,8 +7,10 @@ import {
   ClipboardCheck,
   Download,
   Edit3,
+  FileSpreadsheet,
   KeyRound,
   Lock,
+  Plus,
   Printer,
   RefreshCw,
   Search,
@@ -41,7 +43,8 @@ import type {
   StudentRecord,
   UserRole,
 } from '../types/lab';
-import { downloadCsv, parseStudentCsv } from '../utils/csv';
+import { downloadCsv, parseStudentCsv, type ParsedStudentRow } from '../utils/csv';
+import { downloadSampleStudentExcel, parseStudentExcelOrCsvFile } from '../utils/excel';
 import {
   calculateAutoScores,
   calculateRubricTotal,
@@ -104,8 +107,17 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
   });
   const [gradeNote, setGradeNote] = useState('');
 
-  // Roster import state
+  // Roster import state (Excel / CSV + Manual multi-row entry)
+  const [rosterMode, setRosterMode] = useState<'excel' | 'manual'>('excel');
+  const [excelPreviewRows, setExcelPreviewRows] = useState<ParsedStudentRow[]>([]);
+  const [excelFileName, setExcelFileName] = useState('');
+  const [excelError, setExcelError] = useState('');
   const [csvText, setCsvText] = useState('');
+  const [manualRows, setManualRows] = useState<ParsedStudentRow[]>([
+    { email: '', fullName: '', studentId: '', className: '' },
+    { email: '', fullName: '', studentId: '', className: '' },
+    { email: '', fullName: '', studentId: '', className: '' },
+  ]);
 
   // Settings form
   const [allowedDomain, setAllowedDomain] = useState('student.ctump.edu.vn');
@@ -489,7 +501,7 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
   const handleImportCsv = async () => {
     const parsed = parseStudentCsv(csvText);
     if (parsed.length === 0) {
-      showToast('Không tìm thấy dòng email hợp lệ nào trong dữ liệu CSV.');
+      showToast('Không tìm thấy dòng email hợp lệ nào trong dữ liệu vừa dán.');
       return;
     }
     const res = await importStudentsRoster(token, parsed);
@@ -502,12 +514,97 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
     }
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => setCsvText(String(reader.result || ''));
-    reader.readAsText(file, 'UTF-8');
+    setExcelError('');
+    setExcelFileName(file.name);
+    const result = await parseStudentExcelOrCsvFile(file);
+    if (result.error) {
+      setExcelError(result.error);
+      setExcelPreviewRows([]);
+    } else {
+      setExcelPreviewRows(result.rows);
+      if (result.skippedCount > 0) {
+        showToast(
+          `Đã đọc ${result.rows.length} sinh viên hợp lệ (bỏ qua ${result.skippedCount} dòng thiếu email).`
+        );
+      } else {
+        showToast(`Đã đọc ${result.rows.length} sinh viên từ file ${file.name}. Kiểm tra và bấm Xác nhận nhập.`);
+      }
+    }
+    e.target.value = '';
+  };
+
+  const handleConfirmExcelImport = async () => {
+    if (excelPreviewRows.length === 0) return;
+    const res = await importStudentsRoster(token, excelPreviewRows);
+    if (res.ok) {
+      showToast(`Đã nhập thành công ${res.imported} sinh viên từ file Excel vào hệ thống!`);
+      setExcelPreviewRows([]);
+      setExcelFileName('');
+      fetchDashboard();
+    } else {
+      showToast(res.error || 'Lỗi nhập danh sách từ Excel.');
+    }
+  };
+
+  const updateManualRow = (idx: number, field: keyof ParsedStudentRow, value: string) => {
+    setManualRows((prev) => {
+      const next = [...prev];
+      next[idx] = { ...next[idx], [field]: value };
+      return next;
+    });
+  };
+
+  const addManualRows = (count = 1) => {
+    setManualRows((prev) => [
+      ...prev,
+      ...Array.from({ length: count }, () => ({
+        email: '',
+        fullName: '',
+        studentId: '',
+        className: '',
+      })),
+    ]);
+  };
+
+  const removeManualRow = (idx: number) => {
+    setManualRows((prev) => (prev.length <= 1 ? prev : prev.filter((_, i) => i !== idx)));
+  };
+
+  const handleSaveManualRoster = async () => {
+    const valid = manualRows
+      .map((r) => ({
+        email: r.email.trim().toLowerCase(),
+        fullName: r.fullName.trim() || r.email.trim().split('@')[0] || '',
+        studentId: r.studentId.trim() || (r.email.trim().split('@')[0] || '').toUpperCase(),
+        className: r.className.trim(),
+      }))
+      .filter((r) => r.email && r.email.includes('@'));
+
+    if (valid.length === 0) {
+      showToast('Vui lòng nhập ít nhất 1 dòng có địa chỉ Email sinh viên hợp lệ.');
+      return;
+    }
+
+    const res = await importStudentsRoster(token, valid);
+    if (res.ok) {
+      showToast(`Đã thêm thành công ${res.imported} sinh viên vào danh sách lớp!`);
+      setManualRows([
+        { email: '', fullName: '', studentId: '', className: '' },
+        { email: '', fullName: '', studentId: '', className: '' },
+        { email: '', fullName: '', studentId: '', className: '' },
+      ]);
+      fetchDashboard();
+    } else {
+      showToast(res.error || 'Lỗi lưu danh sách nhập thủ công.');
+    }
+  };
+
+  const handleDownloadSampleExcel = async () => {
+    await downloadSampleStudentExcel(allowedDomain);
+    showToast('Đã tải file Excel mẫu (.xlsx) thành công.');
   };
 
   const handleDownloadSampleCsv = () => {
@@ -595,7 +692,7 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
             ['analytics', 'Thống kê & Điểm danh', BarChart3],
             ['students', 'Chấm điểm', Users],
             ['accounts', `Tài khoản (${accounts.length})`, UserCog],
-            ['roster', 'Nhập CSV', Upload],
+            ['roster', 'Nhập DS Sinh viên', FileSpreadsheet],
             ['settings', 'Cấu hình', Settings],
             ['guide', 'Đáp án GV', BookOpen],
           ].map(([id, label, IconComp]) => {
@@ -1201,45 +1298,285 @@ export const InstructorDashboard: React.FC<InstructorDashboardProps> = ({
         </div>
       )}
 
-      {/* TAB 4: Bulk Roster Import */}
+      {/* TAB 4: Import Student Roster via Excel (.xlsx/.csv) OR Manual Multi-Row Entry */}
       {tab === 'roster' && (
-        <div className="no-print bg-white rounded-2xl border border-blue-100 p-5 space-y-4 max-w-4xl shadow-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
-              <Upload className="w-4 h-4 text-blue-600" />
-              Nhập danh sách Sinh viên hàng loạt (CSV)
-            </h3>
-            <button
-              type="button"
-              onClick={handleDownloadSampleCsv}
-              className="btn-3d-white inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" />
-              Tải CSV mẫu
-            </button>
+        <div className="no-print bg-white rounded-2xl border border-blue-100 p-5 space-y-5 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="font-extrabold text-slate-900 text-base flex items-center gap-2">
+                <FileSpreadsheet className="w-5 h-5 text-blue-600" />
+                Nhập Danh sách Sinh viên (File Excel hoặc Nhập thủ công)
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Mật khẩu mặc định cấp tự động: <strong className="font-mono text-blue-800">{defaultPassword}</strong> (mã hóa PBKDF2-SHA256, sinh viên có thể đổi ngay lần đăng nhập đầu tiên).
+              </p>
+            </div>
+
+            {/* Mode Switcher: Excel vs Manual */}
+            <div className="flex gap-1.5 p-1 bg-blue-50 rounded-xl border border-blue-100">
+              <button
+                type="button"
+                onClick={() => setRosterMode('excel')}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${
+                  rosterMode === 'excel' ? 'btn-3d-blue' : 'text-slate-600 hover:text-blue-800'
+                }`}
+              >
+                <Upload className="w-3.5 h-3.5" />
+                Nhập từ Excel / CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => setRosterMode('manual')}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${
+                  rosterMode === 'manual' ? 'btn-3d-blue' : 'text-slate-600 hover:text-blue-800'
+                }`}
+              >
+                <UserPlus className="w-3.5 h-3.5" />
+                Nhập thủ công
+              </button>
+            </div>
           </div>
-          <p className="text-xs text-slate-600">
-            Cột hỗ trợ: <code className="bg-blue-50 px-1.5 py-0.5 rounded text-blue-800">email, full_name, student_id, class_name</code> • Mật khẩu mặc định: <strong className="font-mono">{defaultPassword}</strong> (mã hóa hàm băm PBKDF2-SHA256).
-          </p>
-          <input
-            type="file"
-            accept=".csv,.txt"
-            onChange={handleFileUpload}
-            className="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-blue-50 file:text-blue-700 file:font-bold hover:file:bg-blue-100 cursor-pointer"
-          />
-          <textarea
-            rows={7}
-            value={csvText}
-            onChange={(e) => setCsvText(e.target.value)}
-            className="w-full p-3 rounded-xl border border-slate-300 font-mono text-xs outline-none focus:ring-2 focus:ring-blue-500"
-          />
-          <button
-            type="button"
-            onClick={handleImportCsv}
-            className="btn-3d-blue px-5 py-2.5 rounded-xl text-xs font-bold cursor-pointer"
-          >
-            Nhập danh sách vào hệ thống
-          </button>
+
+          {rosterMode === 'excel' ? (
+            <div className="space-y-4">
+              {/* Template Downloads + File Upload Dropzone */}
+              <div className="p-4 rounded-2xl bg-blue-50/60 border border-dashed border-blue-300 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs font-bold text-blue-950">
+                    Bước 1: Chọn tệp Excel (<code className="bg-white px-1 rounded">.xlsx</code>) hoặc <code className="bg-white px-1 rounded">.csv</code> chứa cột Email, Họ và tên, MSSV, Lớp
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={handleDownloadSampleExcel}
+                      className="btn-3d-emerald inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      Tải file Excel mẫu (.xlsx)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDownloadSampleCsv}
+                      className="btn-3d-white inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      Tải CSV mẫu
+                    </button>
+                  </div>
+                </div>
+
+                <input
+                  type="file"
+                  accept=".xlsx,.xls,.csv,.txt"
+                  onChange={handleFileUpload}
+                  className="block w-full text-xs text-slate-700 bg-white p-2.5 rounded-xl border border-blue-200 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-600 file:text-white file:font-bold hover:file:bg-blue-700 cursor-pointer"
+                />
+
+                {excelError && (
+                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+                    {excelError}
+                  </div>
+                )}
+              </div>
+
+              {/* Preview Table after reading Excel */}
+              {excelPreviewRows.length > 0 && (
+                <div className="space-y-3 p-4 rounded-2xl border border-blue-200 bg-white">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs font-extrabold text-blue-900">
+                      Xem trước từ tệp <span className="font-mono">{excelFileName}</span>: {excelPreviewRows.length} sinh viên hợp lệ
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setExcelPreviewRows([]);
+                          setExcelFileName('');
+                        }}
+                        className="btn-3d-white px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer"
+                      >
+                        Hủy chọn tệp
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleConfirmExcelImport}
+                        className="btn-3d-blue px-4 py-1.5 rounded-xl text-xs font-bold cursor-pointer"
+                      >
+                        Xác nhận nhập {excelPreviewRows.length} sinh viên
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto max-h-72 overflow-y-auto rounded-xl border border-blue-100">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-blue-50 text-blue-950 font-bold sticky top-0">
+                        <tr>
+                          <th className="p-2 text-center w-10">STT</th>
+                          <th className="p-2">Email</th>
+                          <th className="p-2">Họ và tên</th>
+                          <th className="p-2">MSSV</th>
+                          <th className="p-2">Lớp</th>
+                          <th className="p-2 text-right w-12">Xóa</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-blue-50">
+                        {excelPreviewRows.map((row, idx) => (
+                          <tr key={`${row.email}_${idx}`} className="hover:bg-blue-50/40">
+                            <td className="p-2 text-center font-mono text-slate-400">{idx + 1}</td>
+                            <td className="p-2 font-mono text-blue-900">{row.email}</td>
+                            <td className="p-2 font-semibold text-slate-800">{row.fullName}</td>
+                            <td className="p-2 font-mono text-slate-600">{row.studentId}</td>
+                            <td className="p-2 text-slate-600">{row.className}</td>
+                            <td className="p-2 text-right">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExcelPreviewRows((prev) => prev.filter((_, i) => i !== idx))
+                                }
+                                className="p-1 rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer"
+                                title="Bỏ dòng này"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* Quick Paste Box (Copy straight from Excel rows & paste) */}
+              <div className="pt-2 border-t border-blue-100 space-y-2">
+                <label className="block text-xs font-bold text-slate-700">
+                  Hoặc sao chép (Copy) trực tiếp các dòng từ Excel rồi dán vào đây:
+                </label>
+                <textarea
+                  rows={5}
+                  value={csvText}
+                  onChange={(e) => setCsvText(e.target.value)}
+                  className="w-full p-3 rounded-xl border border-slate-300 font-mono text-xs outline-none focus:ring-2 focus:ring-blue-500"
+                />
+                <button
+                  type="button"
+                  onClick={handleImportCsv}
+                  disabled={!csvText.trim()}
+                  className="btn-3d-blue px-5 py-2 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  Nhập từ nội dung đã dán
+                </button>
+              </div>
+            </div>
+          ) : (
+            /* Manual Multi-Row Student Roster Entry */
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-slate-600">
+                  Nhập trực tiếp thông tin từng sinh viên vào bảng dưới đây (có thể thêm nhiều dòng một lúc).
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => addManualRows(1)}
+                    className="btn-3d-white inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Thêm 1 dòng
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => addManualRows(5)}
+                    className="btn-3d-white inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Thêm 5 dòng
+                  </button>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto rounded-xl border border-blue-100">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-blue-50 text-blue-950 font-bold">
+                    <tr>
+                      <th className="p-2.5 text-center w-10">STT</th>
+                      <th className="p-2.5">Địa chỉ Email *</th>
+                      <th className="p-2.5">Họ và tên *</th>
+                      <th className="p-2.5 w-36">MSSV</th>
+                      <th className="p-2.5 w-32">Lớp</th>
+                      <th className="p-2.5 text-center w-12">Xóa</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-blue-50">
+                    {manualRows.map((row, idx) => (
+                      <tr key={idx} className="bg-white">
+                        <td className="p-2 text-center font-mono text-slate-400">{idx + 1}</td>
+                        <td className="p-2">
+                          <input
+                            type="email"
+                            value={row.email}
+                            onChange={(e) => updateManualRow(idx, 'email', e.target.value)}
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs outline-none focus:ring-2 focus:ring-blue-500"
+                          />
+                        </td>
+                        <td className="p-2">
+                          <input
+                            type="text"
+                            value={row.fullName}
+                            onChange={(e) => updateManualRow(idx, 'fullName', e.target.value)}
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-500"
+                          />
+                        </td>
+                        <td className="p-2">
+                          <input
+                            type="text"
+                            value={row.studentId}
+                            onChange={(e) => updateManualRow(idx, 'studentId', e.target.value)}
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs outline-none focus:ring-2 focus:ring-blue-500"
+                          />
+                        </td>
+                        <td className="p-2">
+                          <input
+                            type="text"
+                            value={row.className}
+                            onChange={(e) => updateManualRow(idx, 'className', e.target.value)}
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-500"
+                          />
+                        </td>
+                        <td className="p-2 text-center">
+                          {manualRows.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => removeManualRow(idx)}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <span className="text-xs text-slate-500">
+                  Số dòng hợp lệ sẵn sàng lưu:{' '}
+                  <strong className="text-blue-700 font-mono">
+                    {manualRows.filter((r) => r.email.trim().includes('@')).length}
+                  </strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={handleSaveManualRoster}
+                  className="btn-3d-blue px-5 py-2.5 rounded-xl text-xs font-bold cursor-pointer"
+                >
+                  Lưu danh sách sinh viên vào hệ thống
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
